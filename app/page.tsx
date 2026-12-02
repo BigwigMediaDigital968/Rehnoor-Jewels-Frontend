@@ -18,6 +18,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import OfferPopups, { OfferSlide } from "./component/website/OfferPopups.tsx";
 import OfferPopup from "./component/website/OfferPopups.tsx";
+import ChristmasSaleBanner from "./component/offers/OfferBanner";
 
 export const metadata: Metadata = {
   title: "Shop Gold Plated Jewellery & One Gram Gold Jewellery ",
@@ -339,6 +340,7 @@ export default function HomePage() {
       <main>
         <OfferPopup slides={ACTIVE_PROMOTIONS} delaySeconds={2} />
         <HeroSection />
+        <ChristmasSaleBanner/>
         {/* <CategoriesSection /> */}
         {/* <BestsellersSection /> */}
         <MenWomen />
