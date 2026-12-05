@@ -19,12 +19,11 @@ import OrderSummaryPanel from "../component/website/checkout/OrderSummaryPanel";
 import {
   ContactSection,
   AddressSection,
-  ShippingSection,
   PaymentSection,
-  ReviewSection,
   type SectionHandle,
 } from "../component/steps/CheckoutSteps";
 import { trackPurchase } from "../lib/metaPixel";
+import { computeCheckoutTotals } from "../lib/checkoutTotals";
 
 // ─── Payment / order stage overlay ──────────────────────────────────────────
 // One overlay, four visual states, all in the brand palette (emerald +
@@ -208,6 +207,7 @@ function CheckoutErrorBanner({
       </div>
       <button
         onClick={onDismiss}
+        aria-label="Dismiss"
         style={{
           color: "#fca5a5",
           cursor: "pointer",
@@ -233,6 +233,8 @@ export default function CheckoutPage() {
   const checkoutItems = useCartStore((s) => s.checkoutItems);
   const clearCart = useCartStore((s) => s.clearCart);
   const clearBuyNow = useCartStore((s) => s.clearBuyNow);
+  const subtotal = useCartStore((s) => s.subtotal);
+  const cartCoupon = useCartStore((s) => s.coupon);
 
   const {
     contact,
@@ -265,15 +267,12 @@ export default function CheckoutPage() {
   // scroll to whichever one fails first.
   const contactRef = useRef<SectionHandle>(null);
   const addressRef = useRef<SectionHandle>(null);
-  const shippingRef = useRef<SectionHandle>(null);
   const paymentRef = useRef<SectionHandle>(null);
 
   const sectionAnchors = {
     contact: useRef<HTMLDivElement>(null),
     address: useRef<HTMLDivElement>(null),
-    shipping: useRef<HTMLDivElement>(null),
     payment: useRef<HTMLDivElement>(null),
-    review: useRef<HTMLDivElement>(null),
   };
 
   useEffect(() => {
@@ -295,7 +294,12 @@ export default function CheckoutPage() {
 
     setShowSuccessOverlay(true);
 
-    const wasBuyNow = !!useCartStore.getState().buyNowItems;
+    const {
+      buyNowItems: purchasedBuyNow,
+      buyNowFromCart,
+      removeItem,
+    } = useCartStore.getState();
+    const wasBuyNow = !!purchasedBuyNow;
     const allProductIds = checkoutItems().map((item) => item.productId);
 
     trackPurchase({
@@ -323,8 +327,14 @@ export default function CheckoutPage() {
       );
     } catch {}
 
-    if (wasBuyNow) clearBuyNow();
-    else clearCart();
+    if (wasBuyNow) {
+      // Bought from a cart-drawer row: drop that line from the cart too,
+      // matching the Shiprocket flow (removeItem also clears the buy-now).
+      if (buyNowFromCart && purchasedBuyNow?.[0]) {
+        removeItem(purchasedBuyNow[0].id);
+      }
+      clearBuyNow();
+    } else clearCart();
 
     resetCheckout();
 
@@ -356,8 +366,19 @@ export default function CheckoutPage() {
       ? (stage as OverlayStage)
       : null;
 
+  const { total: payable } = computeCheckoutTotals(subtotal(), cartCoupon);
+  const payableLabel = "₹" + payable.toLocaleString("en-IN");
+
+  // Scroll to the section and put the cursor in its first invalid field
+  // (falls back to the section itself, e.g. for the COD OTP block).
   const scrollTo = (ref: React.RefObject<HTMLDivElement | null>) => {
-    ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const el = ref.current;
+    if (!el) return;
+    requestAnimationFrame(() => {
+      const bad = el.querySelector<HTMLElement>('[aria-invalid="true"]');
+      (bad ?? el).scrollIntoView({ behavior: "smooth", block: "center" });
+      bad?.focus({ preventScroll: true });
+    });
   };
 
   const handlePlaceOrder = async (): Promise<void> => {
@@ -371,7 +392,6 @@ export default function CheckoutPage() {
     ][] = [
       [contactRef.current, sectionAnchors.contact],
       [addressRef.current, sectionAnchors.address],
-      [shippingRef.current, sectionAnchors.shipping],
       [paymentRef.current, sectionAnchors.payment],
     ];
 
@@ -379,9 +399,7 @@ export default function CheckoutPage() {
       const ok = handle ? handle.validate() : true;
       if (!ok) {
         scrollTo(anchor);
-        setFormError(
-          "Please fix the highlighted fields before placing your order.",
-        );
+        setFormError("Please complete the highlighted details above.");
         return;
       }
     }
@@ -502,15 +520,26 @@ export default function CheckoutPage() {
               <div ref={sectionAnchors.address}>
                 <AddressSection index={2} ref={addressRef} />
               </div>
-              <div ref={sectionAnchors.shipping}>
-                <ShippingSection index={3} ref={shippingRef} />
-              </div>
               <div ref={sectionAnchors.payment}>
-                <PaymentSection index={4} ref={paymentRef} />
+                <PaymentSection index={3} ref={paymentRef} />
               </div>
-              <div ref={sectionAnchors.review}>
-                <ReviewSection index={5} error={formError} />
-              </div>
+
+              {formError && (
+                <div
+                  role="alert"
+                  className="flex items-center gap-2 p-3 rounded-xl"
+                  style={{ background: "#fef2f2", border: "1px solid #fca5a5" }}
+                >
+                  <AlertCircle
+                    size={14}
+                    aria-hidden="true"
+                    style={{ color: "#dc2626", flexShrink: 0 }}
+                  />
+                  <p className="text-sm" style={{ color: "#b91c1c" }}>
+                    {formError}
+                  </p>
+                </div>
+              )}
 
               <button
                 onClick={handlePlaceOrder}
@@ -538,20 +567,29 @@ export default function CheckoutPage() {
                     </motion.span>{" "}
                     Placing order…
                   </>
+                ) : paymentMethod === "cod" ? (
+                  `Place COD Order · ${payableLabel}`
                 ) : (
-                  "Place Order"
+                  `Pay ${payableLabel} Securely`
                 )}
               </button>
               <p
                 className="font-cinzel text-[9px] tracking-wider text-center mt-3"
                 style={{ color: "var(--rj-ash)" }}
               >
-                By placing this order you agree to our Terms &amp; Conditions
-                and Return Policy.
+                By placing this order you agree to our{" "}
+                <Link href="/policies/terms" className="underline underline-offset-2">
+                  Terms &amp; Conditions
+                </Link>{" "}
+                and{" "}
+                <Link href="/policies/returns" className="underline underline-offset-2">
+                  Return Policy
+                </Link>
+                .
               </p>
             </div>
 
-            <div className="lg:sticky lg:top-24 order-1 sm:order-2">
+            <div className="lg:sticky lg:top-24 order-1 lg:order-2">
               <OrderSummaryPanel />
             </div>
           </div>

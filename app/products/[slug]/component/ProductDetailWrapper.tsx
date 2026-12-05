@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useCartStore, VariantSnapshot } from "@/app/store/cartStore";
-import { useCheckoutStore } from "@/app/store/checkoutStore";
 import ProductDetailHero from "./ProductDetailhero";
 import type { Product } from "../../../types/Product.types";
 import { wigzoTrack } from "@/app/lib/wigzo";
@@ -20,7 +19,6 @@ export default function ProductDetailWrapper({
 }: Props) {
   const router = useRouter();
   const { addItem, setBuyNow, openDrawer } = useCartStore();
-  const resetCheckout = useCheckoutStore((s) => s.reset);
   function buildCartPayload(size: string, qty: number, variantId?: string) {
     const variant = variantId
       ? (product as any).variants?.find((v: any) => v._id === variantId)
@@ -89,7 +87,6 @@ export default function ProductDetailWrapper({
   };
 
   const handleBuyNow = (size: string, qty: number, variantId?: string) => {
-    resetCheckout();
     // NOTE: intentionally NOT calling addItem here — buy-now must not touch
     // the persistent cart, or it inflates cart qty / gets wiped on success.
     setBuyNow(buildCartPayload(size, qty, variantId));

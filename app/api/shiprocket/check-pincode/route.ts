@@ -9,20 +9,29 @@ async function getShiprocketToken(): Promise<string> {
     return cachedToken;
   }
 
+  // Accept the backend's names too, so the same values can be pasted in
+  const email = process.env.SHIPROCKET_API_EMAIL || process.env.SHIPROCKET_EMAIL;
+  const password =
+    process.env.SHIPROCKET_API_PASSWORD || process.env.SHIPROCKET_PASSWORD;
+  if (!email || !password) {
+    throw new Error(
+      "Shiprocket credentials missing: set SHIPROCKET_API_EMAIL and SHIPROCKET_API_PASSWORD in the frontend .env",
+    );
+  }
+
   const res = await fetch(
     "https://apiv2.shiprocket.in/v1/external/auth/login",
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: process.env.SHIPROCKET_API_EMAIL,
-        password: process.env.SHIPROCKET_API_PASSWORD,
-      }),
+      body: JSON.stringify({ email, password }),
     },
   );
 
   if (!res.ok) {
-    throw new Error("Failed to authenticate with Shiprocket");
+    throw new Error(
+      `Failed to authenticate with Shiprocket (HTTP ${res.status}) — check SHIPROCKET_API_EMAIL / SHIPROCKET_API_PASSWORD`,
+    );
   }
 
   const data = await res.json();

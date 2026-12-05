@@ -97,13 +97,19 @@ interface CartState {
    * Full cart items are preserved. Cleared after checkout or cancel.
    */
   buyNowItems: CartItem[] | null;
+  /** True when the buy-now item was staged from a cart line (cart drawer row),
+   *  so the native checkout removes that line from the cart on success. */
+  buyNowFromCart: boolean;
 
   addItem: (item: Omit<CartItem, "id">) => void;
   removeItem: (id: string) => void;
   updateQty: (id: string, qty: number) => void;
   updateNote: (id: string, note: string) => void;
   clearCart: () => void;
-  setBuyNow: (item: Omit<CartItem, "id">) => void;
+  setBuyNow: (
+    item: Omit<CartItem, "id">,
+    opts?: { fromCart?: boolean },
+  ) => void;
   clearBuyNow: () => void;
   applyCoupon: (
     c: Omit<CouponState, "validatedAt" | "autoApplied">,
@@ -146,6 +152,7 @@ export const useCartStore = create<CartState>()(
     (set, get) => ({
       items: [],
       buyNowItems: null,
+      buyNowFromCart: false,
       coupon: emptyCoupon,
 
       addItem: (incoming) => {
@@ -203,19 +210,23 @@ export const useCartStore = create<CartState>()(
         set({
           items: [],
           buyNowItems: null,
+          buyNowFromCart: false,
           coupon: emptyCoupon,
         }),
 
-      setBuyNow: (incoming) => {
+      setBuyNow: (incoming, opts) => {
         const id = incoming.variant
           ? `${incoming.productId}-${incoming.variant.variantId}`
           : incoming.productId;
-        set({ buyNowItems: [{ ...incoming, id }] }); // preserve incoming.qty, don't force 1
+        set({
+          buyNowItems: [{ ...incoming, id }],
+          buyNowFromCart: !!opts?.fromCart,
+        }); // preserve incoming.qty, don't force 1
         scheduleAutoApplySync();
       },
 
       clearBuyNow: () => {
-        set({ buyNowItems: null });
+        set({ buyNowItems: null, buyNowFromCart: false });
         scheduleAutoApplySync();
       },
 

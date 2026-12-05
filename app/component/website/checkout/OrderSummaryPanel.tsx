@@ -10,22 +10,14 @@ import {
   validateCoupon,
   type ValidateCouponResponse,
 } from "@/app/lib/api/orders";
+import {
+  computeCheckoutTotals,
+  FREE_SHIPPING_THRESHOLD,
+} from "@/app/lib/checkoutTotals";
 
 function fmt(n: number) {
   return "₹" + n.toLocaleString("en-IN");
 }
-
-const SHIPPING_COST: Record<string, number> = {
-  standard: 0,
-  express: 149,
-  same_day: 299,
-};
-
-const SHIPPING_LABEL: Record<string, string> = {
-  standard: "Standard (5–7 days)",
-  express: "Express (2–3 days)",
-  same_day: "Same Day",
-};
 
 export default function OrderSummaryPanel() {
   // 1. Pull current active properties & setters directly from Cart Store
@@ -39,7 +31,6 @@ export default function OrderSummaryPanel() {
   } = useCartStore();
 
   const {
-    shippingMethod,
     setCoupon: setCheckoutCoupon,
     clearCoupon: clearCheckoutCoupon,
   } = useCheckoutStore();
@@ -53,17 +44,17 @@ export default function OrderSummaryPanel() {
   const activeItems = checkoutItems();
   const sub = subtotal();
   const save = savings();
-  // const ship = SHIPPING_COST[shippingMethod] ?? 129;
-  const FREE_SHIPPING_THRESHOLD = 999;
-  const DEFAULT_SHIPPING_CHARGE = 129;
-
-  const ship = sub >= FREE_SHIPPING_THRESHOLD ? 0 : DEFAULT_SHIPPING_CHARGE;
+  // Same math as the Pay button and the backend (free_shipping coupon → ₹0)
+  const {
+    shipping: ship,
+    discount,
+    total,
+    freeShipCoupon,
+  } = computeCheckoutTotals(sub, cartCoupon);
 
   // Deriving active validation from cart store settings
   const isCouponApplied = !!cartCoupon?.code;
   const activeCouponCode = cartCoupon?.code || "";
-  const discount = cartCoupon?.discountAmount ?? 0;
-  const total = Math.max(0, sub - discount + ship);
 
   // Determine if a Buy X Get Y discount is happening
   const isBuyXGetY = isCouponApplied && cartCoupon?.discountType === "buy_x_get_y";
@@ -327,7 +318,9 @@ export default function OrderSummaryPanel() {
                 >
                   {isBuyXGetY 
                     ? `${activeCouponCode} — Free Item Applied` 
-                    : `${activeCouponCode} — ${fmt(discount)} off`}
+                    : freeShipCoupon
+                      ? `${activeCouponCode} — Free Shipping`
+                      : `${activeCouponCode} — ${fmt(discount)} off`}
                 </span>
               </div>
               <Tooltip content="Remove coupon">
@@ -369,7 +362,9 @@ export default function OrderSummaryPanel() {
             {
               label:
                 ship === 0
-                  ? `Shipping (Free on orders ₹${FREE_SHIPPING_THRESHOLD}+)`
+                  ? freeShipCoupon && sub < FREE_SHIPPING_THRESHOLD
+                    ? `Shipping (${activeCouponCode})`
+                    : `Shipping (Free on orders ₹${FREE_SHIPPING_THRESHOLD}+)`
                   : `Shipping`,
               value: ship === 0 ? "Free" : fmt(ship),
               green: ship === 0,
@@ -393,7 +388,7 @@ export default function OrderSummaryPanel() {
             </div>
           ))}
 
-          {sub < FREE_SHIPPING_THRESHOLD && (
+          {ship > 0 && (
             <p
               className="font-cinzel text-[9px] text-center"
               style={{ color: "var(--rj-ash)" }}

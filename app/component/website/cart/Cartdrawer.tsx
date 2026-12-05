@@ -257,7 +257,8 @@ function DrawerItemRow({
                 style={{ background: "#18181B", color: "#FFFFFF" }}
                 onClick={() => {
                   // Stage item into temporary buyNow state without altering main cart store
-                  setBuyNow(item);
+                  // fromCart: native /checkout removes this line from the cart on success
+                  setBuyNow(item, { fromCart: true });
                   return true;
                 }}
                 onSuccess={() => {

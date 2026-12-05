@@ -1,8 +1,30 @@
 "use client";
 
+// Checkout button used across the storefront. What a click does depends on
+// NEXT_PUBLIC_CHECKOUT_MODE (see app/lib/checkoutMode.ts):
+//   shiprocket → opens the Shiprocket headless "fast checkout" popup
+//   native     → navigates to our own /checkout page
+// onClick runs first in both modes (validation / buy-now staging).
+// onSuccess / onCancel are Shiprocket popup events and only fire in that mode.
+
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useCartStore } from "../store/cartStore";
 import { wigzoTrack } from "@/app/lib/wigzo";
+import { isFastCheckout } from "@/app/lib/checkoutMode";
+
+// Injected by Shiprocket's shopify.js (loaded in app/layout.tsx in fast-checkout mode)
+declare global {
+  interface Window {
+    HeadlessCheckout?: {
+      addToCart: (
+        event: React.MouseEvent<HTMLButtonElement>,
+        token: string,
+        options: { fallbackUrl: string },
+      ) => void;
+    };
+  }
+}
 
 interface ShiprocketCheckoutButtonProps {
   label?: React.ReactNode;
@@ -23,10 +45,13 @@ export default function ShiprocketCheckoutButton({
   className = "",
   style,
 }: ShiprocketCheckoutButtonProps) {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   // Listen to Shiprocket SDK window events safely without TypeScript type mismatches
   useEffect(() => {
+    if (!isFastCheckout) return;
+
     const handleSuccess = () => {
       onSuccess?.();
     };
@@ -89,6 +114,16 @@ export default function ShiprocketCheckoutButton({
         price: String(primaryItem?.priceNum || 0),
         vendor: "Rehnoor Jewels",
       });
+
+      // Native mode: hand off to our own /checkout page, which reads
+      // checkoutItems() (buy-now item if staged, otherwise the full cart).
+      // Don't call onCancel here: it clears the staged buy-now item.
+      // Details the customer already typed this session are kept.
+      if (!isFastCheckout) {
+        useCartStore.getState().closeDrawer();
+        router.push("/checkout");
+        return;
+      }
 
       // 3. Map items to fit Shiprocket API structure
       const formattedItems = cartItems.map((item) => ({

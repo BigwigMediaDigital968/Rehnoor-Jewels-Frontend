@@ -8,6 +8,7 @@ import DiscountPopup, {
 } from "./component/shared/DiscountPopup";
 import NavbarNew from "./component/website/NavbarNew";
 import Script from "next/script";
+import { isFastCheckout } from "./lib/checkoutMode";
 import RecentlyViewedFloating from "./products/[slug]/component/RecentlyViewedFloating";
 import ScrollToTop from "./component/ScrollToTop";
 import { Suspense } from "react";
@@ -86,11 +87,13 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        {/* Shiprocket Checkout Stylesheet */}
-        <link
-          rel="stylesheet"
-          href="https://checkout-ui.shiprocket.com/assets/styles/shopify.css"
-        />
+        {/* Shiprocket Checkout Stylesheet (fast-checkout mode only) */}
+        {isFastCheckout && (
+          <link
+            rel="stylesheet"
+            href="https://checkout-ui.shiprocket.com/assets/styles/shopify.css"
+          />
+        )}
 
         <Script id="wigzo-mapper" strategy="afterInteractive">
           {`
@@ -157,18 +160,20 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           }}
         />
 
-        {/* Hidden Domain Identifier Required by Shiprocket JS */}
-        <input
-          type="hidden"
-          value={process.env.NEXT_PUBLIC_SELLER_DOMAIN || "rehnoorjewels.com"}
-          id="sellerDomain"
-        />
-
-        {/* Shiprocket Checkout Script */}
-        <Script
-          src="https://checkout-ui.shiprocket.com/assets/js/channels/shopify.js"
-          strategy="lazyOnload"
-        />
+        {/* Shiprocket fast checkout: domain identifier + SDK (fast-checkout mode only) */}
+        {isFastCheckout && (
+          <>
+            <input
+              type="hidden"
+              value={process.env.NEXT_PUBLIC_SELLER_DOMAIN || "rehnoorjewels.com"}
+              id="sellerDomain"
+            />
+            <Script
+              src="https://checkout-ui.shiprocket.com/assets/js/channels/shopify.js"
+              strategy="lazyOnload"
+            />
+          </>
+        )}
       </body>
     </html>
   );

@@ -54,6 +54,11 @@ interface CheckoutState {
   customerNote: string;
   giftMessage: string;
   isGift: boolean;
+  /** Phone number (10 digits) confirmed by OTP. COD needs it to equal contact.phone,
+   *  so editing the number after verifying makes the customer verify again. */
+  verifiedPhone: string;
+  /** From the pincode check: false when no courier offers COD there, null = unknown */
+  codAvailable: boolean | null;
 
   // Actions
   setStep: (s: CheckoutStep) => void;
@@ -69,6 +74,8 @@ interface CheckoutState {
   clearCoupon: () => void;
   setNote: (v: string) => void;
   setGift: (msg: string, isGift: boolean) => void;
+  setVerifiedPhone: (phone: string) => void;
+  setCodAvailable: (v: boolean | null) => void;
   reset: () => void;
 }
 
@@ -88,6 +95,8 @@ export const useCheckoutStore = create<CheckoutState>()(
       customerNote: "",
       giftMessage: "",
       isGift: false,
+      verifiedPhone: "",
+      codAvailable: null,
 
       setStep: (s) => set({ step: s }),
       nextStep: () =>
@@ -111,6 +120,16 @@ export const useCheckoutStore = create<CheckoutState>()(
         set({ couponCode: "", couponApplied: false, couponDiscount: 0 }),
       setNote: (v) => set({ customerNote: v }),
       setGift: (msg, isGift) => set({ giftMessage: msg, isGift }),
+      setVerifiedPhone: (phone) => set({ verifiedPhone: phone }),
+      setCodAvailable: (v) =>
+        set((st) => ({
+          codAvailable: v,
+          // COD just became unavailable for this pincode: fall back to online
+          paymentMethod:
+            v === false && st.paymentMethod === "cod" ? "razorpay" : st.paymentMethod,
+        })),
+      // Note: verifiedPhone survives reset so a repeat COD order in the same
+      // session doesn't need another OTP.
       reset: () =>
         set({
           step: 1,
@@ -126,6 +145,7 @@ export const useCheckoutStore = create<CheckoutState>()(
           customerNote: "",
           giftMessage: "",
           isGift: false,
+          codAvailable: null,
         }),
     }),
     {

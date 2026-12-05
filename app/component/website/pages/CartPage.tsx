@@ -24,7 +24,6 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useCartStore, fmtPrice, CartItem } from "@/app/store/cartStore";
-import { useCheckoutStore } from "@/app/store/checkoutStore";
 import { validateCoupon } from "@/app/lib/api/orders";
 
 // ─── Tooltip ──────────────────────────────────────────────────────────────────
@@ -116,7 +115,6 @@ function EmptyCart() {
 
 function CartItemRow({ item }: { item: CartItem }) {
   const { removeItem, updateQty, setBuyNow } = useCartStore();
-  const { reset: resetCheckout } = useCheckoutStore();
   const router = useRouter();
   const [removing, setRemoving] = useState(false);
 
@@ -131,7 +129,7 @@ function CartItemRow({ item }: { item: CartItem }) {
 
   const handleBuyNow = () => {
     setBuyNow(item);
-    resetCheckout();
+    // Keep the customer's details (session only) so they aren't retyped
     router.push("/checkout");
     // router.push("/checkout-magic");
   };
@@ -479,7 +477,6 @@ function OrderSummary() {
     checkoutItems,
     buyNowItems,
   } = useCartStore();
-  const { reset: resetCheckout } = useCheckoutStore();
 
   const [checkoutErr, setCheckoutErr] = useState("");
   const [validating, setValidating] = useState(false);
@@ -511,11 +508,8 @@ function OrderSummary() {
 
   const handleCheckout = async () => {
     if (activeItems.length === 0) return;
-    setValidating(true);
     setCheckoutErr("");
-    await new Promise((r) => setTimeout(r, 300));
-    setValidating(false);
-    resetCheckout();
+    // Keep the customer's details (session only) so they aren't retyped
     router.push("/checkout");
     // router.push("/checkout-magic");
   };
