@@ -196,10 +196,28 @@ export interface TrackOrderResponse {
 
 // ─── Coupon validation ────────────────────────────────────────────────────────
 
+/** Buy X Get Y: units the backend discounted (cheapest in each set) */
+export interface CouponFreeItem {
+  productId: string;
+  variantId?: string | null;
+  qty: number;
+  discount: number;
+}
+
+// Shape the coupon endpoints expect for cart items
+const couponItems = (items: CartItem[]) =>
+  items.map((i) => ({
+    productId: i.productId,
+    variantId: i.variant?.variantId ?? null,
+    price: i.priceNum,
+    quantity: i.qty,
+  }));
+
 export interface ValidateCouponResponse {
   success: boolean;
   message?: string;
   discountAmount?: number;
+  freeItems?: CouponFreeItem[];
   coupon?: {
     code: string;
     name: string;
@@ -295,9 +313,11 @@ export async function validateCoupon(
       body: JSON.stringify({
         code,
         subtotal,
-        ...(activeItems !== undefined && { itemCount:activeItems.length }),
+        ...(activeItems !== undefined && {
+          itemCount: activeItems.reduce((n, i) => n + i.qty, 0),
+        }),
         ...(email && { email }),
-        ...(activeItems && {items:activeItems})
+        ...(activeItems && { items: couponItems(activeItems) }),
       }),
     });
   } catch (err) {
@@ -307,12 +327,53 @@ export async function validateCoupon(
   }
 }
 
+/** An offer listed in the cart drawer (admin: "Show in cart drawer") */
+export interface CartOffer {
+  code: string;
+  title: string;
+  description: string;
+  discountType: "flat" | "percent" | "free_shipping" | "buy_x_get_y";
+  discountValue: number;
+  maxDiscountAmount: number | null;
+  minOrderAmount: number;
+  minItemCount: number;
+  buyQuantity: number;
+  getQuantity: number;
+  getDiscountPercent: number;
+  isAutoApply: boolean;
+  expiresAt: string | null;
+  newCustomersOnly: boolean;
+  existingCustomersOnly: boolean;
+  limitedToSelection: boolean;
+}
+
+/** Live offers + the prepaid (pay online) discount in ₹ (0 = none) */
+export async function fetchAvailableOffers(productId?: string): Promise<{
+  offers: CartOffer[];
+  prepaidDiscount: number;
+}> {
+  try {
+    const res = await api<{
+      success: boolean;
+      offers?: CartOffer[];
+      prepaidDiscount?: number;
+    }>(
+      "/api/coupons/available" +
+        (productId ? `?productId=${encodeURIComponent(productId)}` : ""),
+    );
+    return { offers: res.offers ?? [], prepaidDiscount: res.prepaidDiscount ?? 0 };
+  } catch {
+    return { offers: [], prepaidDiscount: 0 };
+  }
+}
+
 export interface AutoApplyCouponResponse {
   applied: boolean;
   code?: string;
   discountAmount?: number;
   discountType?: string;
   discountValue?: number;
+  freeItems?: CouponFreeItem[];
   message?: string;
 }
 export async function autoApplyCoupon(
@@ -328,11 +389,7 @@ export async function autoApplyCoupon(
         body: JSON.stringify({
           subtotal,
           itemCount,
-          items: items.map((i) => ({
-            productId: i.productId,
-            price: i.priceNum,
-            quantity: i.qty,
-          })),
+          items: couponItems(items),
         }),
       },
     );

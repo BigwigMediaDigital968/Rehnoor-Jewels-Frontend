@@ -12,11 +12,16 @@ export function computeCheckoutTotals(
     discountAmount?: number | null;
     discountType?: string | null;
   } | null,
+  /** ₹ prepaid discount to apply (pass 0 for COD) */
+  prepaid = 0,
 ) {
   const freeShipCoupon = !!coupon?.code && coupon.discountType === "free_shipping";
   const shipping =
     subtotal >= FREE_SHIPPING_THRESHOLD || freeShipCoupon ? 0 : DEFAULT_SHIPPING_CHARGE;
   const discount = coupon?.code ? (coupon.discountAmount ?? 0) : 0;
-  const total = Math.max(0, subtotal - discount + shipping);
-  return { shipping, discount, total, freeShipCoupon };
+  const beforePrepaid = Math.max(0, subtotal - discount + shipping);
+  // same cap as the backend: never below ₹1
+  const prepaidOff = Math.max(0, Math.min(prepaid, Math.floor(beforePrepaid) - 1));
+  const total = beforePrepaid - prepaidOff;
+  return { shipping, discount, total, freeShipCoupon, prepaidOff, beforePrepaid };
 }

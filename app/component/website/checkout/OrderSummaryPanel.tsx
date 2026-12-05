@@ -14,6 +14,7 @@ import {
   computeCheckoutTotals,
   FREE_SHIPPING_THRESHOLD,
 } from "@/app/lib/checkoutTotals";
+import { usePrepaidDiscount } from "../cart/CartOffers";
 
 function fmt(n: number) {
   return "₹" + n.toLocaleString("en-IN");
@@ -33,7 +34,9 @@ export default function OrderSummaryPanel() {
   const {
     setCoupon: setCheckoutCoupon,
     clearCoupon: clearCheckoutCoupon,
+    paymentMethod,
   } = useCheckoutStore();
+  const prepaidAmount = usePrepaidDiscount();
 
   const [couponInput, setCouponInput] = useState("");
   const [couponErr, setCouponErr] = useState("");
@@ -50,7 +53,12 @@ export default function OrderSummaryPanel() {
     discount,
     total,
     freeShipCoupon,
-  } = computeCheckoutTotals(sub, cartCoupon);
+    prepaidOff,
+  } = computeCheckoutTotals(
+    sub,
+    cartCoupon,
+    paymentMethod === "razorpay" ? prepaidAmount : 0,
+  );
 
   // Deriving active validation from cart store settings
   const isCouponApplied = !!cartCoupon?.code;
@@ -59,20 +67,20 @@ export default function OrderSummaryPanel() {
   // Determine if a Buy X Get Y discount is happening
   const isBuyXGetY = isCouponApplied && cartCoupon?.discountType === "buy_x_get_y";
 
-  // Identify the free item ID by looking for the item that matches the discount amount
-  let freeItemId: string | number | null = null;
-  if (isBuyXGetY && discount > 0) {
-    // Find the item whose individual priceNum matches the calculated discount value
-    const matchingItem = activeItems.find((item) => item.priceNum === discount);
-    
-    if (matchingItem) {
-      freeItemId = matchingItem.id;
-    } else {
-      // Fallback: if precision differs, pick the item with the lowest priceNum
-      const lowestPricedItem = [...activeItems].sort((a, b) => a.priceNum - b.priceNum)[0];
-      if (lowestPricedItem) freeItemId = lowestPricedItem.id;
-    }
-  }
+  // Buy X Get Y: the backend says exactly which units are free
+  // (coupon.freeItems), so no guessing from prices here.
+  const freeFor = (item: { productId: string; variant?: { variantId?: string } | null; qty: number }) => {
+    if (!isBuyXGetY) return { qty: 0, discount: 0 };
+    const f = (cartCoupon?.freeItems || []).find(
+      (x) =>
+        String(x.productId) === String(item.productId) &&
+        String(x.variantId || "") === String(item.variant?.variantId || ""),
+    ) || (cartCoupon?.freeItems || []).find(
+      // older entries without variant info: match on product only
+      (x) => String(x.productId) === String(item.productId) && !x.variantId,
+    );
+    return f ? { qty: Math.min(f.qty, item.qty), discount: f.discount } : { qty: 0, discount: 0 };
+  };
 
   // Keep CheckoutStore dynamically synchronized with changes originating from the Cart page
   useEffect(() => {
@@ -117,6 +125,7 @@ export default function OrderSummaryPanel() {
         discountAmount: finalDiscount,
         discountType: discountType as any,
         discountValue,
+        freeItems: res.freeItems ?? [],
       });
 
       setCouponInput("");
@@ -175,7 +184,9 @@ export default function OrderSummaryPanel() {
           <div className="flex flex-col gap-3">
             {activeItems.map((item) => {
               // Check if this particular mapped item is the one marked as free
-              const isThisItemFree = item.id === freeItemId;
+              const free = freeFor(item);
+              const isThisItemFree = free.qty > 0 && free.qty >= item.qty;
+              const isPartlyFree = free.qty > 0 && free.qty < item.qty;
 
               return (
                 <div key={item.id} className="flex items-start gap-3">
@@ -223,12 +234,12 @@ export default function OrderSummaryPanel() {
                     ) : null}
                     
                     {/* Visual context subtext tag under name for clarity */}
-                    {isThisItemFree && (
+                    {(isThisItemFree || isPartlyFree) && (
                       <span 
                         className="inline-block font-cinzel text-[8px] font-bold tracking-widest px-1.5 py-0.5 mt-1 rounded uppercase"
                         style={{ background: "rgba(0,55,32,0.08)", color: "var(--rj-emerald)" }}
                       >
-                        Free Promotional Item
+                        {isThisItemFree ? "Free with offer" : `${free.qty} free with offer`}
                       </span>
                     )}
                   </div>
@@ -240,6 +251,8 @@ export default function OrderSummaryPanel() {
                   >
                     {isThisItemFree ? (
                       <span className="uppercase tracking-wider">Free</span>
+                    ) : isPartlyFree ? (
+                      fmt(Math.round(item.priceNum * item.qty - free.discount))
                     ) : (
                       fmt(item.priceNum * item.qty)
                     )}
@@ -355,6 +368,15 @@ export default function OrderSummaryPanel() {
                       ? `Offer (${activeCouponCode}) — Lowest Item Free`
                       : `Coupon (${activeCouponCode})`,
                     value: `-${fmt(discount)}`,
+                    green: true,
+                  },
+                ]
+              : []),
+            ...(prepaidOff > 0
+              ? [
+                  {
+                    label: "Prepaid discount (online payment)",
+                    value: `-${fmt(prepaidOff)}`,
                     green: true,
                   },
                 ]

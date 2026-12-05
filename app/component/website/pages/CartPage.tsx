@@ -374,6 +374,7 @@ function CouponSection({ email }: { email?: string }) {
       discountAmount: result.discountAmount ?? 0,
       discountType: result.coupon.discountType,
       discountValue: result.coupon.discountValue,
+      freeItems: result.freeItems ?? [],
     });
     setCode("");
   };

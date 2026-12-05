@@ -47,6 +47,8 @@ import {
   type PaymentMethod,
 } from "@/app/store/checkoutStore";
 import Tooltip from "@/app/component/shared/Tooltip";
+import { usePrepaidDiscount } from "@/app/component/website/cart/CartOffers";
+import { PrepaidInlineNote } from "@/app/component/website/checkout/PrepaidBanner";
 
 // ─────────────────────────────────────────────────────────────────
 // SHARED HELPERS
@@ -981,6 +983,7 @@ export const PaymentSection = forwardRef<SectionHandle, { index: number }>(
       isGift,
       setGift,
     } = useCheckoutStore();
+    const prepaid = usePrepaidDiscount();
     const [codErr, setCodErr] = useState("");
     const [showExtras, setShowExtras] = useState(
       !!customerNote || isGift,
@@ -1058,7 +1061,18 @@ export const PaymentSection = forwardRef<SectionHandle, { index: number }>(
                         >
                           {opt.label}
                         </p>
-                        {opt.badge && (
+                        {opt.value === "razorpay" && prepaid > 0 ? (
+                          <span
+                            className="text-[11px] font-bold px-2 py-0.5 rounded-full"
+                            style={{
+                              background: "var(--gradient-gold)",
+                              color: "var(--rj-emerald)",
+                              fontFamily: "var(--font-body,'DM Sans'),sans-serif",
+                            }}
+                          >
+                            ₹{prepaid} OFF
+                          </span>
+                        ) : opt.badge ? (
                           <span
                             className="font-cinzel text-[8px] font-bold tracking-widest px-2 py-0.5 rounded-full"
                             style={{
@@ -1068,7 +1082,7 @@ export const PaymentSection = forwardRef<SectionHandle, { index: number }>(
                           >
                             {opt.badge}
                           </span>
-                        )}
+                        ) : null}
                       </div>
                       <p
                         className="text-xs mt-0.5"
@@ -1079,7 +1093,11 @@ export const PaymentSection = forwardRef<SectionHandle, { index: number }>(
                       >
                         {disabled
                           ? "Not available for this pincode"
-                          : opt.sub}
+                          : opt.value === "razorpay" && prepaid > 0
+                            ? `Extra ₹${prepaid} off instantly · ${opt.sub}`
+                            : opt.value === "cod" && prepaid > 0
+                              ? `Pay when it arrives · no prepaid discount · mobile OTP required`
+                              : opt.sub}
                       </p>
                     </div>
                   </div>
@@ -1103,6 +1121,15 @@ export const PaymentSection = forwardRef<SectionHandle, { index: number }>(
             );
           })}
         </div>
+
+        <PrepaidInlineNote
+          amount={prepaid}
+          payingOnline={paymentMethod === "razorpay"}
+          onSwitchToOnline={() => {
+            setPayment("razorpay");
+            setCodErr("");
+          }}
+        />
 
         {/* Required by Firebase phone auth; kept mounted so the verifier's
             element never disappears between OTP sends */}

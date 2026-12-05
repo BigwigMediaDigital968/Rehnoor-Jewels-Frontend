@@ -25,6 +25,16 @@ import {
 import { useCartStore, fmtPrice, CartItem } from "@/app/store/cartStore";
 import { useCheckoutStore } from "@/app/store/checkoutStore";
 import ShiprocketCheckoutButton from "@/app/checkout-shiprocket/ShiprocketCheckoutButton";
+import {
+  useCartOffers,
+  OffersRow,
+  OffersSheet,
+  offerHeadline,
+  offerLock,
+  usePrepaidDiscount,
+} from "./CartOffers";
+import { PrepaidRibbon } from "../checkout/PrepaidBanner";
+import type { CartOffer } from "@/app/lib/api/orders";
 
 // ─── Empty ────────────────────────────────────────────────────────────────────
 
@@ -84,8 +94,23 @@ function DrawerItemRow({
   item: CartItem;
   onNavigate: () => void;
 }) {
-  const { removeItem, updateQty, setBuyNow } = useCartStore();
+  const { removeItem, updateQty, setBuyNow, coupon, buyNowItems } = useCartStore();
   const [removing, setRemoving] = useState(false);
+
+  // Units of this line made free by the applied Buy X Get Y offer
+  const freeQty =
+    !buyNowItems && coupon?.discountType === "buy_x_get_y"
+      ? Math.min(
+          item.qty,
+          (coupon.freeItems || [])
+            .filter(
+              (f) =>
+                String(f.productId) === String(item.productId) &&
+                (!f.variantId || String(f.variantId) === String(item.variant?.variantId || "")),
+            )
+            .reduce((n, f) => n + f.qty, 0),
+        )
+      : 0;
 
   const handleRemove = () => {
     setRemoving(true);
@@ -201,11 +226,24 @@ function DrawerItemRow({
                     {fmtPrice(item.originalPriceNum * item.qty)}
                   </span>
                 )}
+                {freeQty > 0 && (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold leading-none"
+                    style={{
+                      background: "rgba(0,55,32,0.08)",
+                      color: "var(--rj-emerald)",
+                      fontFamily: "var(--font-body,'DM Sans'),sans-serif",
+                    }}
+                  >
+                    <Gift size={11} aria-hidden="true" />
+                    {freeQty === item.qty ? "Free with offer" : `${freeQty} free with offer`}
+                  </span>
+                )}
               </div>
               {discountPct > 0 && (
-                <div>
+                <div className="flex-shrink-0">
                   <span
-                    className=" font-cinzel font-bold rounded-md px-2 py-1"
+                    className="font-cinzel font-bold rounded-md px-2 py-1 whitespace-nowrap"
                     style={{
                       fontSize: 8,
                       background: "var(--rj-emerald)",
@@ -322,100 +360,76 @@ function BuyNowBanner() {
   );
 }
 
-// ─── Running offers (hardcoded — real discounts are applied by Shiprocket checkout) ───
+// ─── Offer strip (live offers from admin, not hardcoded) ──────────────────────
 
-const RUNNING_OFFERS: { text: string }[] = [
-  { text: "Buy 2 Get 1 Free" },
-  { text: "Extra ₹100 off on prepaid orders" },
-];
+function OfferBar({ offers, onOpen }: { offers: CartOffer[]; onOpen: () => void }) {
+  const { coupon, subtotal, checkoutItems } = useCartStore();
+  const sub = subtotal();
+  const count = checkoutItems().reduce((n, i) => n + i.qty, 0);
+  const saving = coupon?.code && coupon.discountType !== "free_shipping" ? coupon.discountAmount : 0;
 
-function OfferBar() {
-  if (RUNNING_OFFERS.length === 0) return null;
-  const items = (suffix: string) =>
-    RUNNING_OFFERS.map((o) => (
-      <span
-        key={o.text + suffix}
-        className="inline-flex items-center gap-2 pr-8 text-[12px] font-bold whitespace-nowrap"
-        style={{ color: "#FCC131" }}
-      >
-        <Tag size={12} className="flex-shrink-0" />
-        {o.text}
-      </span>
-    ));
+  let text: React.ReactNode = null;
+  if (coupon?.code && saving > 0) {
+    text = (
+      <>
+        You&rsquo;re saving <strong style={{ color: "#FCC131" }}>{fmtPrice(saving)}</strong> with {coupon.code}
+      </>
+    );
+  } else if (offers.length > 0) {
+    // Lead with one the bag already qualifies for, else the admin's top pick
+    const top = offers.find((o) => !offerLock(o, sub, count).locked) ?? offers[0];
+    text = (
+      <>
+        <strong style={{ color: "#FCC131" }}>{offerHeadline(top)}</strong>
+        {offers.length > 1 ? ` · +${offers.length - 1} more offer${offers.length > 2 ? "s" : ""}` : ""}
+      </>
+    );
+  }
+  if (!text) return null;
+
   return (
-    <>
-    {/* <div
-      className="w-full flex-shrink-0 h-8 relative overflow-hidden flex items-center motion-reduce:overflow-x-auto"
-      style={{ background: "#003720" }}
-      role="note"
-      aria-label={`Offers running now: ${RUNNING_OFFERS.map((o) => o.text).join(", ")}. Applied automatically at checkout.`}
+    <button
+      type="button"
+      onClick={onOpen}
+      className="relative w-full flex-shrink-0 overflow-hidden py-2.5 px-4 text-center text-[13px] text-white/90 cursor-pointer"
+      style={{ background: "#003720", fontFamily: "var(--font-body,'DM Sans'),sans-serif" }}
     >
       <style>{`
-        @keyframes offerMarquee {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
-        }
-        .offer-marquee-track {
-          display: flex;
-          width: max-content;
-          will-change: transform;
-          animation: offerMarquee 14s linear infinite;
-        }
-        .offer-marquee-track:hover { animation-play-state: paused; }
-        @media (prefers-reduced-motion: reduce) {
-          .offer-marquee-track { animation: none; }
-        }
-      `}</style>
-      <div className="offer-marquee-track pl-3">
-        <span className="inline-flex items-center pr-8 text-[10px] tracking-widest uppercase text-white/70 font-cinzel whitespace-nowrap">
-          Offers running now
-        </span>
-        {items("a")}
-        <span aria-hidden className="inline-flex items-center pr-8 text-[10px] tracking-widest uppercase text-white/70 font-cinzel whitespace-nowrap">
-          Offers running now
-        </span>
-        <span aria-hidden className="contents">{items("b")}</span>
-      </div>
-    </div> */}
-    
-    
-    
-    <div className="w-full relative overflow-hidden">
-        <style>{`
-        @keyframes subtleGlowSweep {
+        @keyframes rjGlowSweep {
           0% { transform: translateX(-100%) skewX(-25deg); }
-          100% { transform: translateX(200%) skewX(-25deg); }
+          100% { transform: translateX(300%) skewX(-25deg); }
         }
-        .animate-glow-sweep {
-          will-change: transform;
-          animation: subtleGlowSweep 3.5s linear 0.3s infinite;
-        }
+        .rj-glow-sweep { animation: rjGlowSweep 3.5s linear 0.3s infinite; }
+        @media (prefers-reduced-motion: reduce) { .rj-glow-sweep { display: none; } }
       `}</style>
-
-        <div className="w-full bg-[#003720] py-3 text-center text-xs sm:text-[16px] tracking-wider text-white/90 relative overflow-hidden shadow-sm">
-          <div
-            className="absolute inset-0 w-1/3 h-full pointer-events-none animate-glow-sweep"
-            style={{
-              background:
-                "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.35) 50%, rgba(255,255,255,0) 100%)",
-            }}
-          />
-          <span className="relative z-10 font-medium text-sm">
-            {/* 🎉 You&rsquo;re saving{" "}
-            <strong className="text-[#FCC131] font-bold">
-              {fmtPrice(save)}
-            </strong>
-            ! */}
-           <strong className="text-[#FCC131] font-bold">🎉 Flat Rs. 100 OFF on Prepaid Orders!     </strong>     </span>
-        </div>
-      </div></>
-    
+      <span
+        className="rj-glow-sweep absolute inset-y-0 left-0 w-1/3 pointer-events-none"
+        style={{
+          background:
+            "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.22) 50%, rgba(255,255,255,0) 100%)",
+        }}
+        aria-hidden="true"
+      />
+      <span className="relative inline-flex items-center gap-2">
+        <Tag size={13} style={{ color: "#FCC131" }} aria-hidden="true" />
+        <span>{text}</span>
+        <ChevronDown size={13} className="-rotate-90 opacity-70" aria-hidden="true" />
+      </span>
+    </button>
   );
 }
 
 // Sticky Bottom Summary
-function DrawerSummary({ onClose }: { onClose: () => void }) {
-  const { subtotal, savings, buyNowItems } = useCartStore();
+function DrawerSummary({
+  onClose,
+  offers,
+  onOpenOffers,
+}: {
+  onClose: () => void;
+  offers: CartOffer[];
+  onOpenOffers: () => void;
+}) {
+  const { subtotal, savings, buyNowItems, coupon } = useCartStore();
   const [open, setOpen] = useState(false);
 
   const isBuyNow = !!buyNowItems && buyNowItems.length > 0;
@@ -431,6 +445,12 @@ function DrawerSummary({ onClose }: { onClose: () => void }) {
       : savings();
 
   const FREE_SHIP = 999;
+  const couponOff =
+    coupon?.code && coupon.discountType !== "free_shipping" ? coupon.discountAmount || 0 : 0;
+  const freeShipCoupon = !!coupon?.code && coupon.discountType === "free_shipping";
+  const total = Math.max(0, sub - couponOff);
+  const prepaid = usePrepaidDiscount(true);
+  const prepaidOff = Math.max(0, Math.min(prepaid, Math.floor(total) - 1));
 
   return (
     <div className="flex-shrink-0">
@@ -473,6 +493,9 @@ function DrawerSummary({ onClose }: { onClose: () => void }) {
           boxShadow: "0 -8px 24px -8px rgba(0,0,0,0.08)",
         }}
       >
+        {/* Pay-online offer: the nudge to go prepaid */}
+        <PrepaidRibbon amount={prepaidOff} payableOnline={total - prepaidOff} />
+
         {/* Total row — tap to reveal the breakdown */}
         <button
           type="button"
@@ -492,40 +515,26 @@ function DrawerSummary({ onClose }: { onClose: () => void }) {
               style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)" }}
             />
           </span>
-          <span
-            className="font-cormorant font-semibold"
-            style={{ fontSize: "1.4rem", color: "var(--rj-charcoal)" }}
-          >
-            {fmtPrice(sub)}
+          <span className="flex items-baseline gap-2">
+            {couponOff > 0 && (
+              <span
+                className="font-cinzel text-[11px] line-through"
+                style={{ color: "var(--rj-ash)" }}
+              >
+                {fmtPrice(sub)}
+              </span>
+            )}
+            <span
+              className="font-cormorant font-semibold tabular-nums"
+              style={{ fontSize: "1.4rem", color: "var(--rj-charcoal)" }}
+            >
+              {fmtPrice(total)}
+            </span>
           </span>
         </button>
 
-        {/* Highlighted checkout note */}
-        <div
-          className="flex items-center gap-3 pl-3 pr-3 py-2.5 mt-2 mb-2 rounded-xl"
-          style={{
-            background: "#FCC131",
-            border: "1px solid #E0A526",
-            boxShadow: "0 2px 8px rgba(252,193,81,0.35)",
-          }}
-          role="note"
-        >
-          <span
-            className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center"
-            style={{ background: "#003720" }}
-          >
-            <Tag size={14} style={{ color: "#FCC131" }} />
-          </span>
-          <p
-            className="text-[13px] leading-snug font-bold"
-            style={{
-              color: "#003720",
-              fontFamily: "var(--font-body,'DM Sans'),sans-serif",
-            }}
-          >
-            Only one Offer or discounts will be applied at checkout
-          </p>
-        </div>
+        {/* Offers: applied offer, what's available, or "have a code?" */}
+        <OffersRow offers={offers} onOpen={onOpenOffers} />
 
         {/* Breakdown dropdown */}
         <div
@@ -553,15 +562,25 @@ function DrawerSummary({ onClose }: { onClose: () => void }) {
                   </span>
                 </div>
               )}
+              {couponOff > 0 && (
+                <div className="flex items-center justify-between">
+                  <span className="font-cinzel text-[10px] tracking-wider" style={{ color: "var(--rj-ash)" }}>
+                    Offer ({coupon.code})
+                  </span>
+                  <span className="font-cinzel text-xs font-bold" style={{ color: "var(--rj-emerald)" }}>
+                    -{fmtPrice(couponOff)}
+                  </span>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <span className="font-cinzel text-[10px] tracking-wider" style={{ color: "var(--rj-ash)" }}>
                   Shipping
                 </span>
-                <span className="font-cinzel text-xs font-bold" style={{ color: "var(--rj-charcoal)" }}>
-                  Calculated at checkout
+                <span className="font-cinzel text-xs font-bold" style={{ color: freeShipCoupon || sub >= FREE_SHIP ? "var(--rj-emerald)" : "var(--rj-charcoal)" }}>
+                  {freeShipCoupon || sub >= FREE_SHIP ? "Free" : "Calculated at checkout"}
                 </span>
               </div>
-              {sub < FREE_SHIP && (
+              {sub < FREE_SHIP && !freeShipCoupon && (
                 <div>
                   <p
                     className="font-cinzel text-[9px] tracking-wider mb-1.5 flex items-center gap-1"
@@ -618,6 +637,15 @@ export function CartDrawer() {
     buyNowItems,
     clearBuyNow,
   } = useCartStore();
+
+  const offers = useCartOffers(isDrawerOpen);
+  const [offersOpen, setOffersOpen] = useState(false);
+
+  // Fresh offer state each time the drawer opens; close the sheet with it
+  useEffect(() => {
+    if (isDrawerOpen) useCartStore.getState().syncAutoApplyCoupon();
+    else setOffersOpen(false);
+  }, [isDrawerOpen]);
 
   // Lock background scroll while drawer is open
   useEffect(() => {
@@ -719,7 +747,7 @@ export function CartDrawer() {
           ) : (
             <>
               {/* Pinned offers ticker — sits under the header, never scrolls */}
-              <OfferBar />
+              <OfferBar offers={offers} onOpen={() => setOffersOpen(true)} />
 
               {/* Scrollable item list — the only part that grows/scrolls */}
               <div
@@ -779,7 +807,18 @@ export function CartDrawer() {
               </div>
 
               {/* Sticky bottom summary — never scrolls away */}
-              <DrawerSummary onClose={closeDrawer} />
+              <DrawerSummary
+                onClose={closeDrawer}
+                offers={offers}
+                onOpenOffers={() => setOffersOpen(true)}
+              />
+
+              {/* Offers sheet slides up inside the drawer */}
+              <OffersSheet
+                open={offersOpen}
+                onClose={() => setOffersOpen(false)}
+                offers={offers}
+              />
             </>
           )}
         </motion.div>

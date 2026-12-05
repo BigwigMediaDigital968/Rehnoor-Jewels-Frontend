@@ -24,6 +24,7 @@ import {
 } from "../component/steps/CheckoutSteps";
 import { trackPurchase } from "../lib/metaPixel";
 import { computeCheckoutTotals } from "../lib/checkoutTotals";
+import { usePrepaidDiscount } from "../component/website/cart/CartOffers";
 
 // ─── Payment / order stage overlay ──────────────────────────────────────────
 // One overlay, four visual states, all in the brand palette (emerald +
@@ -256,6 +257,7 @@ export default function CheckoutPage() {
     reset: resetPayment,
   } = useRazorpayCheckout();
 
+  const prepaidAmount = usePrepaidDiscount();
   const [mounted, setMounted] = useState(false);
   const [formError, setFormError] = useState("");
   // True once we've fired the success sequence, so we keep the overlay
@@ -278,6 +280,9 @@ export default function CheckoutPage() {
   useEffect(() => {
     useCheckoutStore.persist.rehydrate();
     setMounted(true);
+    // Apply / re-check offers for exactly what's being bought (buy-now
+    // visitors never opened the cart drawer, where this otherwise runs)
+    useCartStore.getState().syncAutoApplyCoupon();
   }, []);
 
   useEffect(() => {
@@ -366,7 +371,11 @@ export default function CheckoutPage() {
       ? (stage as OverlayStage)
       : null;
 
-  const { total: payable } = computeCheckoutTotals(subtotal(), cartCoupon);
+  const { total: payable, prepaidOff } = computeCheckoutTotals(
+    subtotal(),
+    cartCoupon,
+    paymentMethod === "razorpay" ? prepaidAmount : 0,
+  );
   const payableLabel = "₹" + payable.toLocaleString("en-IN");
 
   // Scroll to the section and put the cursor in its first invalid field
@@ -569,6 +578,8 @@ export default function CheckoutPage() {
                   </>
                 ) : paymentMethod === "cod" ? (
                   `Place COD Order · ${payableLabel}`
+                ) : prepaidOff > 0 ? (
+                  `Pay ${payableLabel} · ${"₹" + prepaidOff} off`
                 ) : (
                   `Pay ${payableLabel} Securely`
                 )}

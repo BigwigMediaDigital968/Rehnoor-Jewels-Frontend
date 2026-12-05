@@ -39,6 +39,7 @@ import ShiprocketCheckoutButton from "@/app/checkout-shiprocket/ShiprocketChecko
 import PincodeChecker from "@/app/component/PincodeChecker";
 import WhatsAppOrderButton from "./WhatsAppOrderButton";
 import { trackViewContent } from "@/app/lib/metaPixel";
+import ProductOffers from "./ProductOffers";
 import { fetchProductReviews } from "@/app/lib/api/reviews";
 
 // ─────────────────────────────────────────────────────────────────
@@ -693,57 +694,6 @@ export default function ProductDetailHero({
 
   const { toggleItem, isWishlisted } = useWishlistStore();
   const wishlisted = isWishlisted(product.id);
-
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
-
-  const handleCopyCode = (code: string) => {
-    navigator.clipboard.writeText(code);
-    setCopiedCode(code);
-    setTimeout(() => setCopiedCode(null), 2000);
-  };
-
-  const offersList = [
-    {
-      code: "B1G1",
-      tag: "Category Special",
-      title: "Buy 1 Get 1 FREE",
-      description: "Valid exclusively on women's earrings & rings.",
-      type: "code" as const,
-      icon: Gift,
-      rowBg: "#FFF7ED",
-      accentColor: "#F97316",
-    },
-    {
-      code: "BLACKFRIDAY10",
-      tag: "Black Friday",
-      title: "10% OFF",
-      description: "Applicable on a minimum order value of ₹1,000.",
-      type: "code" as const,
-      icon: Tag,
-      rowBg: "#ECFDF5",
-      accentColor: "#059669",
-    },
-    {
-      code: "BLACKFRIDAY20",
-      tag: "Black Friday",
-      title: "20% OFF",
-      description: "Applicable on a minimum order value of ₹2,000.",
-      type: "code" as const,
-      icon: Sparkles,
-      rowBg: "#F5F3FF",
-      accentColor: "#7C3AED",
-    },
-    {
-      code: "Prepaid100",
-      tag: "Prepaid Offer",
-      title: "Flat ₹100 OFF",
-      description: "Automatic discount applied on prepaid orders.",
-      type: "auto" as const,
-      icon: Tag,
-      rowBg: "#FEF2F2",
-      accentColor: "#EF4444",
-    },
-  ];
 
   const prevImg = useCallback(
     () => setImgIdx((i) => (i - 1 + images.length) % images.length),
@@ -1617,153 +1567,8 @@ export default function ProductDetailHero({
 
               <PincodeChecker weightKg={0.2} />
 
-              {/* ══ STATIC EXCLUSIVE OFFERS SECTION ══ */}
-              <div
-                className="rounded-2xl p-3.5 sm:p-5 my-6"
-                style={{
-                  background: "#FFF8F7",
-                  border: "1px solid var(--rj-bone)",
-                }}
-              >
-                {/* Section Header */}
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                  <div className="flex items-center gap-2.5">
-                    <div
-                      className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0"
-                      style={{
-                        background: "rgba(239, 68, 68, 0.1)",
-                        color: "#EF4444",
-                      }}
-                    >
-                      <Gift size={15} />
-                    </div>
-                    <div>
-                      <h3
-                        className="font-cinzel text-sm sm:text-base font-bold tracking-wide leading-tight"
-                        style={{ color: "var(--rj-charcoal)" }}
-                      >
-                        Exclusive Offers
-                      </h3>
-                      <div
-                        className="h-0.5 w-16 rounded-full mt-1"
-                        style={{
-                          background:
-                            "linear-gradient(90deg, #EF4444 0%, transparent 100%)",
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  <span
-                    className="text-[10px] sm:text-[11px] font-medium"
-                    style={{ color: "var(--rj-ash)" }}
-                  >
-                    Use code at checkout
-                  </span>
-                </div>
-
-                {/* Offer Rows */}
-                <div className="space-y-2.5">
-                  {offersList.map((offer) => {
-                    const IconComponent = offer.icon;
-                    const isCopied = copiedCode === offer.code;
-
-                    return (
-                      <div
-                        key={offer.code}
-                        className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 p-3 sm:px-3.5 sm:py-3 rounded-xl transition-transform duration-200 hover:scale-[1.005]"
-                        style={{ background: offer.rowBg }}
-                      >
-                        {/* Top / Left: Icon + Divider + Offer Details */}
-                        <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
-                          <div
-                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white flex items-center justify-center shrink-0 shadow-2xs mt-0.5 sm:mt-0"
-                            style={{ color: offer.accentColor }}
-                          >
-                            <IconComponent size={14} />
-                          </div>
-
-                          <div className="hidden sm:block h-8 w-px bg-black/10 shrink-0" />
-
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                              <p
-                                className="font-cinzel text-xs sm:text-sm font-bold leading-snug"
-                                style={{ color: "var(--rj-charcoal)" }}
-                              >
-                                {offer.title}
-                              </p>
-                              <span
-                                className="font-cinzel text-[8px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded-full bg-white/90 whitespace-nowrap"
-                                style={{ color: offer.accentColor }}
-                              >
-                                {offer.tag}
-                              </span>
-                            </div>
-                            <p
-                              className="text-[11px] leading-snug mt-0.5"
-                              style={{ color: "var(--rj-ash)" }}
-                            >
-                              {offer.description}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Bottom / Right: Full-width on mobile, compact fixed pill on sm+ */}
-                        <div className="pl-9 sm:pl-0 shrink-0">
-                          {offer.type === "auto" ? (
-                            <div
-                              className="w-full sm:w-auto sm:min-w-[124px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed bg-white text-[11px] font-semibold"
-                              style={{
-                                borderColor: offer.accentColor,
-                                color: offer.accentColor,
-                              }}
-                            >
-                              <span>Auto Applied</span>
-                              <Check size={12} strokeWidth={2.5} />
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleCopyCode(offer.code)}
-                              className="w-full sm:w-auto sm:min-w-[124px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed bg-white font-mono text-[11px] font-bold transition-all active:scale-95 cursor-pointer hover:shadow-xs"
-                              style={{
-                                borderColor: offer.accentColor,
-                                color: offer.accentColor,
-                              }}
-                              title="Click to copy promo code"
-                            >
-                              <span>{isCopied ? "COPIED!" : offer.code}</span>
-                              {isCopied ? (
-                                <Check size={12} strokeWidth={2.5} />
-                              ) : (
-                                <Copy size={12} />
-                              )}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Subtle Checkout Redemption Note */}
-                <p
-                  className="text-[11px] leading-relaxed mt-3.5 pt-3 border-t border-black/5"
-                  style={{ color: "var(--rj-ash)" }}
-                >
-                  <strong style={{ color: "var(--rj-charcoal)" }}>
-                    How to redeem:
-                  </strong>{" "}
-                  Copy a code above, paste it into{" "}
-                  <strong style={{ color: "var(--rj-charcoal)" }}>
-                    &quot;Discount / Promo Code&quot;
-                  </strong>{" "}
-                  at checkout, and click{" "}
-                  <strong style={{ color: "var(--rj-charcoal)" }}>Apply</strong>
-                  .
-                </p>
-              </div>
+              {/* Live offers this product qualifies for (admin-managed coupons) */}
+              <ProductOffers productId={String(product.id || (product as any)._id)} />
 
               {/* Mobile Sticky CTA Bar */}
               {showStickyCTA && (

@@ -6,7 +6,11 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { trackAddToCart } from "../lib/metaPixel";
-import { autoApplyCoupon } from "../lib/api/orders";
+import {
+  type CouponFreeItem,
+  autoApplyCoupon,
+  validateCoupon,
+} from "../lib/api/orders";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -60,7 +64,15 @@ export interface WishlistItem {
 // ─── Formatters ────────────────────────────────────────────────────────────────
 
 export function fmtPrice(n: number) {
-  return "₹" + n.toLocaleString("en-IN");
+  // ₹1,299 for whole rupees, ₹119.80 (not ₹119.8) when there are paise
+  const paise = Math.round(n * 100) % 100 !== 0;
+  return (
+    "₹" +
+    n.toLocaleString("en-IN", {
+      minimumFractionDigits: paise ? 2 : 0,
+      maximumFractionDigits: 2,
+    })
+  );
 }
 
 // ─── Cart Store ────────────────────────────────────────────────────────────────
@@ -78,6 +90,8 @@ interface CouponState {
    * coupons never are — the customer's explicit choice always wins.
    */
   autoApplied: boolean;
+  /** Buy X Get Y: exactly which units are free, as computed by the backend */
+  freeItems?: CouponFreeItem[];
 }
 
 const emptyCoupon: CouponState = {
@@ -92,6 +106,9 @@ const emptyCoupon: CouponState = {
 interface CartState {
   items: CartItem[];
   coupon: CouponState;
+  /** Why a typed-in coupon was just removed (cart no longer qualifies) */
+  couponNotice: string | null;
+  clearCouponNotice: () => void;
   /**
    * Buy-now mode: when set, checkout sends only these item(s).
    * Full cart items are preserved. Cleared after checkout or cancel.
@@ -154,6 +171,8 @@ export const useCartStore = create<CartState>()(
       buyNowItems: null,
       buyNowFromCart: false,
       coupon: emptyCoupon,
+      couponNotice: null,
+      clearCouponNotice: () => set({ couponNotice: null }),
 
       addItem: (incoming) => {
         const id = incoming.variant
@@ -231,7 +250,11 @@ export const useCartStore = create<CartState>()(
       },
 
       applyCoupon: (c, autoApplied = false) =>
-        set({ coupon: { ...c, validatedAt: Date.now(), autoApplied } }),
+        set((s) => ({
+          coupon: { ...c, validatedAt: Date.now(), autoApplied },
+          // a coupon the customer picked clears any "was removed" notice
+          couponNotice: autoApplied ? s.couponNotice : null,
+        })),
 
       removeCoupon: () => set({ coupon: emptyCoupon }),
 
@@ -239,23 +262,51 @@ export const useCartStore = create<CartState>()(
         const state = get();
         const current = state.coupon;
 
-        // Never override a coupon the customer typed in themselves.
-        if (current.code && !current.autoApplied) return;
-
         const items = state.checkoutItems();
         if (items.length === 0) {
           if (current.autoApplied) get().removeCoupon();
           return;
         }
 
+        // A coupon the customer chose is never swapped for another, but it is
+        // re-checked against the new cart so the discount shown stays true.
+        if (current.code && !current.autoApplied) {
+          try {
+            const res = await validateCoupon(current.code, state.subtotal(), items);
+            if (get().coupon.code !== current.code) return; // changed meanwhile
+            if (res.success && res.coupon) {
+              set((s) => ({
+                coupon: {
+                  ...s.coupon,
+                  discountAmount:
+                    res.coupon!.discountType === "free_shipping" ? 0 : res.discountAmount ?? 0,
+                  freeItems: res.freeItems ?? [],
+                  validatedAt: Date.now(),
+                },
+              }));
+              return;
+            }
+            // No longer qualifies → drop it, tell the customer, then fall
+            // through so the best automatic offer (if any) can take over.
+            set({
+              coupon: emptyCoupon,
+              couponNotice: `${current.code} was removed: ${res.message || "your bag no longer qualifies."}`,
+            });
+          } catch (err) {
+            console.error("Coupon re-check failed:", err);
+            return;
+          }
+        }
+
         try {
 
+          // Same items as checkout: the buy-now item when buying now,
+          // otherwise the cart (subtotal() already follows checkoutItems)
           const result = await autoApplyCoupon(
             state.subtotal(),
-            state.totalItems(),
-            state.items,
+            items.reduce((n, i) => n + i.qty, 0),
+            items,
           );
-          console.log("auto apply", result);
 
           if (result.applied) {
             state.applyCoupon({
@@ -263,8 +314,9 @@ export const useCartStore = create<CartState>()(
               discountAmount: result.discountAmount ?? 0,
               discountType: (result.discountType as any) ?? null,
               discountValue: result.discountValue ?? 0,
-            });
-          } else {
+              freeItems: result.freeItems ?? [],
+            }, true); // auto-applied: may be replaced as the cart changes
+          } else if (get().coupon.autoApplied || !get().coupon.code) {
             state.removeCoupon();
           }
         } catch (err) {
