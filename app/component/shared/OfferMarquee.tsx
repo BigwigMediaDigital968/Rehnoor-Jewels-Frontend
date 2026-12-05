@@ -26,8 +26,10 @@ const OFFERS = [
   },
 ];
 
-/* Deterministic snow (no Math.random → no hydration mismatch) */
-const SNOW = Array.from({ length: 34 }, (_, i) => ({
+/* Deterministic snow (no Math.random → no hydration mismatch). Styles live
+   in globals.css (.xm-*) so they ship with the first paint — styled-jsx
+   isn't server-rendered in the App Router, which caused a white flash. */
+const SNOW = Array.from({ length: 16 }, (_, i) => ({
   left: (i * 37 + 11) % 100,
   size: 2 + ((i * 7) % 3),
   duration: 5 + ((i * 13) % 6),
@@ -140,138 +142,6 @@ export default function OfferMarquee() {
         </div>
       </div>
 
-      <style jsx global>{`
-        .xm-bar {
-          background:
-            radial-gradient(120% 180% at 50% -40%, rgba(252, 193, 81, 0.10), transparent 60%),
-            linear-gradient(180deg, #003720 0%, var(--rj-emerald-dark, #002410) 100%);
-          border-bottom: 1px solid rgba(252, 193, 81, 0.22);
-        }
-        /* soft edge fades so text glides in/out */
-        .xm-bar::before,
-        .xm-bar::after {
-          content: "";
-          position: absolute;
-          top: 0;
-          bottom: 0;
-          width: 48px;
-          z-index: 3;
-          pointer-events: none;
-        }
-        .xm-bar::before {
-          left: 0;
-          background: linear-gradient(90deg, var(--rj-emerald-dark, #002410), transparent);
-        }
-        .xm-bar::after {
-          right: 0;
-          background: linear-gradient(-90deg, var(--rj-emerald-dark, #002410), transparent);
-        }
-
-        /* ---------- snow ---------- */
-        .xm-snow {
-          position: absolute;
-          inset: 0;
-          z-index: 1;
-          pointer-events: none;
-        }
-        .xm-snowflake {
-          position: absolute;
-          top: -12px;
-          animation-name: xm-fall;
-          animation-timing-function: linear;
-          animation-iteration-count: infinite;
-        }
-        .xm-dot {
-          border-radius: 9999px;
-          background: #fef4dc;
-        }
-        .xm-crystal {
-          filter: drop-shadow(0 0 2px rgba(254, 244, 220, 0.6));
-        }
-        @keyframes xm-fall {
-          0% { transform: translate3d(0, 0, 0) rotate(0deg); }
-          50% { transform: translate3d(var(--drift), 28px, 0) rotate(180deg); }
-          100% { transform: translate3d(0, 60px, 0) rotate(360deg); }
-        }
-
-        /* ---------- marquee ---------- */
-        .xm-track {
-          animation: xm-marquee 60s linear infinite;
-          will-change: transform;
-        }
-        .xm-track-wrap:hover .xm-track {
-          animation-play-state: paused;
-        }
-        @keyframes xm-marquee {
-          from { transform: translate3d(0, 0, 0); }
-          to { transform: translate3d(-50%, 0, 0); }
-        }
-
-        /* soft frosty gold glow on the text (emoji-safe) */
-        .xm-glow {
-          color: #fcc151;
-          animation: xm-glow 3.5s ease-in-out infinite;
-        }
-        @keyframes xm-glow {
-          0%, 100% { text-shadow: 0 0 0 rgba(252, 193, 81, 0); }
-          50% { text-shadow: 0 0 8px rgba(252, 193, 81, 0.55), 0 0 2px rgba(254, 244, 220, 0.4); }
-        }
-
-        .xm-ornament {
-          transform-origin: 50% 0;
-          animation: xm-swing 2.8s ease-in-out infinite;
-          margin-top: -4px;
-        }
-        @keyframes xm-swing {
-          0%, 100% { transform: rotate(-9deg); }
-          50% { transform: rotate(9deg); }
-        }
-        .xm-flake {
-          animation: xm-spin 9s linear infinite;
-        }
-        @keyframes xm-spin {
-          to { transform: rotate(360deg); }
-        }
-
-        /* gift-tag coupon chip */
-        .xm-tag {
-          position: relative;
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 2px 8px 2px 6px;
-          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-          font-size: 9px;
-          font-weight: 800;
-          letter-spacing: 0.12em;
-          color: #002410;
-          background: linear-gradient(180deg, #fef4dc, #fdd07a);
-          border-radius: 2px 4px 4px 2px;
-          clip-path: polygon(6px 0, 100% 0, 100% 100%, 6px 100%, 0 50%);
-          padding-left: 10px;
-          box-shadow: inset 0 0 0 1px rgba(142, 20, 38, 0.25);
-        }
-        .xm-tag-hole {
-          width: 3px;
-          height: 3px;
-          border-radius: 9999px;
-          background: #002410;
-        }
-        @media (min-width: 768px) {
-          .xm-tag { font-size: 10px; }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .xm-track { animation-duration: 90s; }
-          .xm-snowflake,
-          .xm-glow,
-          .xm-ornament,
-          .xm-flake {
-            animation: none;
-          }
-          .xm-snowflake { display: none; }
-        }
-      `}</style>
     </div>
   );
 }

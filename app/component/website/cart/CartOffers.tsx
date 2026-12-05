@@ -492,6 +492,7 @@ export function OffersSheet({
     const t = setTimeout(() => titleRef.current?.focus(), 50);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        e.preventDefault(); // tells the drawer's Esc handler to leave it
         e.stopPropagation();
         onCloseRef.current();
       }

@@ -655,6 +655,30 @@ export function CartDrawer() {
     } else setOffersOpen(false);
   }, [isDrawerOpen]);
 
+  // Esc closes the drawer (the Offers sheet handles Esc itself first)
+  useEffect(() => {
+    if (!isDrawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) closeDrawer();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isDrawerOpen, closeDrawer]);
+
+  // While the drawer animates out, its backdrop + panel are still in the DOM.
+  // Mark the page as "closing" so they stop catching clicks immediately
+  // (otherwise the first clicks after closing silently do nothing).
+  useEffect(() => {
+    const html = document.documentElement;
+    if (isDrawerOpen) {
+      html.classList.remove("rj-drawer-closing");
+      return;
+    }
+    html.classList.add("rj-drawer-closing");
+    const t = setTimeout(() => html.classList.remove("rj-drawer-closing"), 700);
+    return () => clearTimeout(t);
+  }, [isDrawerOpen]);
+
   // Lock background scroll while drawer is open
   useEffect(() => {
     const html = document.documentElement;
@@ -684,11 +708,9 @@ export function CartDrawer() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{
-            duration: 0.4, // Slightly increased for a more premium, graceful feel
-            ease: [0.215, 0.61, 0.355, 1.0], // Custom cubic-bezier (easeOutCubic) for ultra-smooth easing
-          }}
+          transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
           onClick={closeDrawer}
+          data-drawer-layer
           className="fixed inset-0 z-[110] backdrop-blur-[2px]"
           style={{ background: "rgba(0, 20, 12, 0.45)", touchAction: "none" }}
         />
@@ -705,6 +727,7 @@ export function CartDrawer() {
             damping: 32, // High damping completely eliminates visible bouncing, keeping it clean
             mass: 0.8, // Keeps the panel feeling light and highly responsive
           }}
+          data-drawer-layer
           className="fixed top-0 right-0 z-[999] flex flex-col overflow-hidden"
           style={{
             height: "100dvh",
