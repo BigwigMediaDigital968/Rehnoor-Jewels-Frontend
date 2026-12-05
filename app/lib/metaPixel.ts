@@ -1,4 +1,13 @@
 // app/lib/metaPixel.ts
+// All Meta Pixel events go through fbqTrack, which does nothing when tracking
+// is switched off (dev by default, or ?rj_tracking=off) — see lib/tracking.ts.
+import { isTrackingEnabled } from "./tracking";
+
+function fbqTrack(event: string, params: Record<string, unknown>) {
+  if (!isTrackingEnabled()) return;
+  const fbq = (window as any).fbq;
+  if (typeof fbq === "function") fbq("track", event, params);
+}
 
 interface PixelEventProps {
   id: string | string[];
@@ -10,40 +19,34 @@ interface PixelEventProps {
  * Tracks when a user views a product detail page
  */
 export const trackViewContent = ({ id, price, currency = "INR" }: PixelEventProps) => {
-  if (typeof window !== "undefined" && (window as any).fbq) {
-    (window as any).fbq("track", "ViewContent", {
-      content_ids: Array.isArray(id) ? id : [id],
-      content_type: "product",
-      value: price,
-      currency: currency,
-    });
-  }
+  fbqTrack("ViewContent", {
+    content_ids: Array.isArray(id) ? id : [id],
+    content_type: "product",
+    value: price,
+    currency: currency,
+  });
 };
 
 /**
  * Tracks when a user adds an item to their shopping cart
  */
 export const trackAddToCart = ({ id, price, currency = "INR" }: PixelEventProps) => {
-  if (typeof window !== "undefined" && (window as any).fbq) {
-    (window as any).fbq("track", "AddToCart", {
-      content_ids: Array.isArray(id) ? id : [id],
-      content_type: "product",
-      value: price,
-      currency: currency,
-    });
-  }
+  fbqTrack("AddToCart", {
+    content_ids: Array.isArray(id) ? id : [id],
+    content_type: "product",
+    value: price,
+    currency: currency,
+  });
 };
 
 /**
  * Tracks when a user successfully completes a purchase
  */
 export const trackPurchase = ({ id, price, currency = "INR" }: PixelEventProps) => {
-  if (typeof window !== "undefined" && (window as any).fbq) {
-    (window as any).fbq("track", "Purchase", {
-      content_ids: Array.isArray(id) ? id : [id],
-      content_type: "product",
-      value: price,
-      currency: currency,
-    });
-  }
+  fbqTrack("Purchase", {
+    content_ids: Array.isArray(id) ? id : [id],
+    content_type: "product",
+    value: price,
+    currency: currency,
+  });
 };

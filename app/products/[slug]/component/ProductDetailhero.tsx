@@ -38,6 +38,7 @@ import ZoomModal from "./ZoomModal";
 import ShiprocketCheckoutButton from "@/app/checkout-shiprocket/ShiprocketCheckoutButton";
 import PincodeChecker from "@/app/component/PincodeChecker";
 import WhatsAppOrderButton from "./WhatsAppOrderButton";
+import { trackViewContent } from "@/app/lib/metaPixel";
 import { fetchProductReviews } from "@/app/lib/api/reviews";
 
 // ─────────────────────────────────────────────────────────────────
@@ -877,14 +878,7 @@ export default function ProductDetailHero({
   // META PIXEL VIEWCONTENT EVENT STARTS
 
   useEffect(() => {
-    if (typeof window !== "undefined" && (window as any).fbq) {
-      (window as any).fbq("track", "ViewContent", {
-        content_ids: [product.id],
-        content_type: "product",
-        value: product.price,
-        currency: "INR",
-      });
-    }
+    trackViewContent({ id: product.id, price: Number(product.price) || 0 });
   }, [product]);
 
   // META PIXEL VIEWCONTENT EVENT END

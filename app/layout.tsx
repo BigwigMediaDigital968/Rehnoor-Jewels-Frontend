@@ -9,6 +9,7 @@ import DiscountPopup, {
 import NavbarNew from "./component/website/NavbarNew";
 import Script from "next/script";
 import { isFastCheckout } from "./lib/checkoutMode";
+import { TRACKING_BOOTSTRAP } from "./lib/tracking";
 import RecentlyViewedFloating from "./products/[slug]/component/RecentlyViewedFloating";
 import ScrollToTop from "./component/ScrollToTop";
 import { Suspense } from "react";
@@ -95,41 +96,16 @@ export default function RootLayout({
           />
         )}
 
-        <Script id="wigzo-mapper" strategy="afterInteractive">
-          {`
-            (function(w,i,g,z,o){
-              var a,m;w['WigzoObject']=o;w[o]=w[o]||function(){
-                (w[o].q=w[o].q||[]).push(arguments)
-              },w[o].l=1*new Date();
-              w[o].h=z;a=i.createElement(g);
-              m=i.getElementsByTagName(g)[0];a.async=1;a.src=z;
-              m.parentNode.insertBefore(a,m)
-            })(window,document,'script','//app.wigzo.com/wigzo.compressed.js','wigzo');
-            
-            wigzo('configure', 'cP-P6m4nRLGHVCBD54CAVg');
-          `}
-        </Script>
+        {/* Tracking switch: loads GTM (→ Meta Pixel), Wigzo and Clarity only
+            when tracking is on. See app/lib/tracking.ts */}
+        <script
+          id="rj-tracking"
+          dangerouslySetInnerHTML={{ __html: TRACKING_BOOTSTRAP }}
+        />
       </head>
 
       <body className="antialiased">
-        {/* <!-- Google Tag Manager --> */}
-        <script>{`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-TLBLWL73');`}</script>
-        {/* <!-- End Google Tag Manager --> */}
 
-        {/* Microsoft Clarity */}
-        <Script id="microsoft-clarity" strategy="afterInteractive">
-          {`
-    (function(c,l,a,r,i,t,y){
-        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-    })(window, document, "clarity", "script", "wios29204d");
-  `}
-        </Script>
 
         <Suspense fallback={null}>
           <ScrollToTop />
