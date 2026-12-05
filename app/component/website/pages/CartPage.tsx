@@ -24,6 +24,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useCartStore, fmtPrice, CartItem } from "@/app/store/cartStore";
+import { FREE_SHIPPING_THRESHOLD, DEFAULT_SHIPPING_CHARGE } from "@/app/lib/checkoutTotals";
 import { validateCoupon } from "@/app/lib/api/orders";
 
 // ─── Tooltip ──────────────────────────────────────────────────────────────────
@@ -500,8 +501,12 @@ function OrderSummary() {
   const discount = isBuyNow ? 0 : (coupon?.discountAmount ?? 0);
   const grand = isBuyNow ? sub : grandTotal();
 
-  const FREE_SHIP = 999;
-  const shipping = grand >= FREE_SHIP ? 0 : 129;
+  // Shipping is charged whenever the value AFTER discounts is below ₹1000
+  const FREE_SHIP = FREE_SHIPPING_THRESHOLD;
+  const freeShipCoupon =
+    !isBuyNow && !!coupon?.code && coupon.discountType === "free_shipping";
+  const shipping =
+    grand >= FREE_SHIP || freeShipCoupon ? 0 : DEFAULT_SHIPPING_CHARGE;
   const final = grand + shipping;
 
   const summaryItemCount =
@@ -613,8 +618,17 @@ function OrderSummary() {
             </span>
           </div>
         ))}
+        {shipping > 0 && discount > 0 && !isBuyNow && (
+          <p
+            className="font-cinzel text-[9px] tracking-wider"
+            style={{ color: "#b45309" }}
+          >
+            Your order is below {fmtPrice(FREE_SHIP)} after discount, so
+            shipping of {fmtPrice(shipping)} has been added.
+          </p>
+        )}
 
-        {grand < FREE_SHIP && (
+        {grand < FREE_SHIP && !freeShipCoupon && (
           <div className="pt-1">
             <p
               className="font-cinzel text-[9px] tracking-wider mb-1.5"

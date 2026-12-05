@@ -23,6 +23,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useCartStore, fmtPrice, CartItem } from "@/app/store/cartStore";
+import { FREE_SHIPPING_THRESHOLD, DEFAULT_SHIPPING_CHARGE } from "@/app/lib/checkoutTotals";
 import { useCheckoutStore } from "@/app/store/checkoutStore";
 import ShiprocketCheckoutButton from "@/app/checkout-shiprocket/ShiprocketCheckoutButton";
 import {
@@ -444,11 +445,16 @@ function DrawerSummary({
         : 0
       : savings();
 
-  const FREE_SHIP = 999;
+  // Free shipping is judged on the value AFTER coupon discounts
+  const FREE_SHIP = FREE_SHIPPING_THRESHOLD;
   const couponOff =
     coupon?.code && coupon.discountType !== "free_shipping" ? coupon.discountAmount || 0 : 0;
   const freeShipCoupon = !!coupon?.code && coupon.discountType === "free_shipping";
-  const total = Math.max(0, sub - couponOff);
+  const afterDiscount = Math.max(0, sub - couponOff);
+  // Same rule as checkout/backend: ₹129 when below ₹1000 after discounts
+  const shipping =
+    freeShipCoupon || afterDiscount >= FREE_SHIP ? 0 : DEFAULT_SHIPPING_CHARGE;
+  const total = afterDiscount + shipping;
   const prepaid = usePrepaidDiscount(true);
   const prepaidOff = Math.max(0, Math.min(prepaid, Math.floor(total) - 1));
 
@@ -576,24 +582,33 @@ function DrawerSummary({
                 <span className="font-cinzel text-[10px] tracking-wider" style={{ color: "var(--rj-ash)" }}>
                   Shipping
                 </span>
-                <span className="font-cinzel text-xs font-bold" style={{ color: freeShipCoupon || sub >= FREE_SHIP ? "var(--rj-emerald)" : "var(--rj-charcoal)" }}>
-                  {freeShipCoupon || sub >= FREE_SHIP ? "Free" : "Calculated at checkout"}
+                <span className="font-cinzel text-xs font-bold" style={{ color: shipping === 0 ? "var(--rj-emerald)" : "var(--rj-charcoal)" }}>
+                  {shipping === 0 ? "Free" : fmtPrice(shipping)}
                 </span>
               </div>
-              {sub < FREE_SHIP && !freeShipCoupon && (
+              {shipping > 0 && couponOff > 0 && (
+                <p
+                  className="font-cinzel text-[9px] tracking-wider"
+                  style={{ color: "#b45309" }}
+                >
+                  Your order is below {fmtPrice(FREE_SHIP)} after discount, so
+                  shipping of {fmtPrice(shipping)} has been added.
+                </p>
+              )}
+              {shipping > 0 && (
                 <div>
                   <p
                     className="font-cinzel text-[9px] tracking-wider mb-1.5 flex items-center gap-1"
                     style={{ color: "var(--rj-ash)" }}
                   >
                     <Sparkles size={10} style={{ color: "var(--rj-gold)" }} />
-                    Add {fmtPrice(FREE_SHIP - sub)} more for free shipping
+                    Add {fmtPrice(FREE_SHIP - afterDiscount)} more for free shipping
                   </p>
                   <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "var(--rj-bone)" }}>
                     <motion.div
                       className="h-full rounded-full"
                       style={{ background: "var(--gradient-gold)" }}
-                      animate={{ width: `${Math.min((sub / FREE_SHIP) * 100, 100)}%` }}
+                      animate={{ width: `${Math.min((afterDiscount / FREE_SHIP) * 100, 100)}%` }}
                       transition={{ duration: 0.5, ease: "easeOut" }}
                     />
                   </div>

@@ -478,7 +478,7 @@ export default function OrderSummaryPanel() {
             {
               label:
                 ship === 0
-                  ? freeShipCoupon && sub < FREE_SHIPPING_THRESHOLD
+                  ? freeShipCoupon && sub - discount < FREE_SHIPPING_THRESHOLD
                     ? `Shipping (${activeCouponCode})`
                     : `Shipping (Free on orders ₹${FREE_SHIPPING_THRESHOLD}+)`
                   : `Shipping`,
@@ -509,7 +509,7 @@ export default function OrderSummaryPanel() {
               className="font-cinzel text-[9px] text-center"
               style={{ color: "var(--rj-ash)" }}
             >
-              Add {fmt(FREE_SHIPPING_THRESHOLD - sub)} more to get{" "}
+              Add {fmt(FREE_SHIPPING_THRESHOLD - (sub - discount))} more to get{" "}
               <strong>FREE Shipping</strong>.
             </p>
           )}
