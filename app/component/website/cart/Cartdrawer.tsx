@@ -655,11 +655,13 @@ export function CartDrawer() {
     } else setOffersOpen(false);
   }, [isDrawerOpen]);
 
-  // Esc closes the drawer (the Offers sheet handles Esc itself first)
+  // Esc closes the drawer — unless the Offers sheet is open (Esc closes that)
+  const offersOpenRef = useRef(false);
+  offersOpenRef.current = offersOpen;
   useEffect(() => {
     if (!isDrawerOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) closeDrawer();
+      if (e.key === "Escape" && !offersOpenRef.current) closeDrawer();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
