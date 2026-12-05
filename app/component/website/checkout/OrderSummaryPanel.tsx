@@ -15,9 +15,17 @@ import {
   FREE_SHIPPING_THRESHOLD,
 } from "@/app/lib/checkoutTotals";
 import { usePrepaidDiscount } from "../cart/CartOffers";
+import { fetchAvailableOffers, type CartOffer } from "@/app/lib/api/orders";
 
 function fmt(n: number) {
   return "₹" + n.toLocaleString("en-IN");
+}
+
+function offerTitle(o: CartOffer) {
+  const reward = o.getDiscountPercent >= 100 ? "free" : `at ${o.getDiscountPercent}% off`;
+  return o.buyQuantity > 0
+    ? `Buy ${o.buyQuantity}, get ${o.getQuantity} ${reward}`
+    : `Get ${o.getQuantity} ${reward}`;
 }
 
 export default function OrderSummaryPanel() {
@@ -42,6 +50,33 @@ export default function OrderSummaryPanel() {
   const [couponErr, setCouponErr] = useState("");
   const [couponLoad, setCouponLoad] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+
+  // Buy-now of a single product: offer the Buy X Get Y "add more, get free"
+  // step right here (they never saw the bag, where this nudge normally lives)
+  const buyNowItems = useCartStore((s) => s.buyNowItems);
+  const couponNotice = useCartStore((s) => s.couponNotice);
+  const clearCouponNotice = useCartStore((s) => s.clearCouponNotice);
+  const setBuyNowQty = useCartStore((s) => s.setBuyNowQty);
+  const buyNowItem = buyNowItems?.[0] ?? null;
+  const [bxgy, setBxgy] = useState<CartOffer | null>(null);
+  useEffect(() => {
+    if (!buyNowItem) {
+      setBxgy(null);
+      return;
+    }
+    let alive = true;
+    fetchAvailableOffers(String(buyNowItem.productId)).then(({ offers }) => {
+      if (!alive) return;
+      setBxgy(
+        offers
+          .filter((o) => o.discountType === "buy_x_get_y" && o.getQuantity > 0)
+          .sort((a, b) => a.buyQuantity + a.getQuantity - (b.buyQuantity + b.getQuantity))[0] ?? null,
+      );
+    });
+    return () => {
+      alive = false;
+    };
+  }, [buyNowItem?.productId]);
 
   // Compute values dynamically
   const activeItems = checkoutItems();
@@ -262,7 +297,66 @@ export default function OrderSummaryPanel() {
             })}
           </div>
 
+          {(() => {
+            if (!buyNowItem || !bxgy || isBuyXGetY) return null;
+            const need = bxgy.buyQuantity + bxgy.getQuantity;
+            if (buyNowItem.qty >= need) return null;
+            const gap = need - buyNowItem.qty;
+            const reward =
+              bxgy.getDiscountPercent >= 100
+                ? `${bxgy.getQuantity} free`
+                : `${bxgy.getQuantity} at ${bxgy.getDiscountPercent}% off`;
+            return (
+              <div
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5"
+                style={{
+                  background: "#FFF7ED",
+                  border: "1px dashed rgba(234,88,12,0.45)",
+                  fontFamily: "var(--font-body,'DM Sans'),sans-serif",
+                }}
+                role="note"
+              >
+                <span
+                  className="flex-shrink-0 w-8 h-8 rounded-full bg-white flex items-center justify-center"
+                  style={{ color: "#EA580C" }}
+                  aria-hidden="true"
+                >
+                  <Tag size={14} />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[13px] font-semibold leading-tight" style={{ color: "#9A3412" }}>
+                    {offerTitle(bxgy)}
+                  </span>
+                  <span className="block text-[12px] leading-tight mt-0.5" style={{ color: "#9A3412", opacity: 0.85 }}>
+                    Add {gap} more of this piece &amp; get {reward}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setBuyNowQty(need)}
+                  className="flex-shrink-0 h-8 px-3 rounded-full text-[12px] font-bold cursor-pointer transition-transform duration-150 ease-out active:scale-[0.96]"
+                  style={{ background: "#EA580C", color: "#fff" }}
+                >
+                  Add {gap}
+                </button>
+              </div>
+            );
+          })()}
+
           <div className="h-px" style={{ background: "var(--rj-bone)" }} />
+
+          {couponNotice && (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-lg px-3 py-2 text-[12px] leading-snug"
+              style={{ background: "#FEF3C7", color: "#7C4A03", fontFamily: "var(--font-body,'DM Sans'),sans-serif" }}
+            >
+              <span className="flex-1">{couponNotice}</span>
+              <button type="button" onClick={clearCouponNotice} aria-label="Dismiss" className="cursor-pointer">
+                <X size={12} aria-hidden="true" />
+              </button>
+            </div>
+          )}
 
           {/* Coupon Input */}
           {!isCouponApplied ? (

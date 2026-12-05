@@ -228,6 +228,9 @@ function CheckoutErrorBanner({
 // so the confirmation registers instead of flashing past.
 const SUCCESS_HOLD_MS = 1100;
 
+// pending "left checkout" cleanup (see the mount effect)
+let leaveTimer: ReturnType<typeof setTimeout> | null = null;
+
 export default function CheckoutPage() {
   const router = useRouter();
 
@@ -264,6 +267,7 @@ export default function CheckoutPage() {
   // (and the page behind it) mounted while we hold + redirect, instead of
   // relying on `stage` alone which the hook may reset.
   const [showSuccessOverlay, setShowSuccessOverlay] = useState(false);
+  const placedRef = useRef(false); // order placed → keep state for /thankyou
 
   // Refs into each section so we can validate() them all at once and
   // scroll to whichever one fails first.
@@ -283,6 +287,19 @@ export default function CheckoutPage() {
     // Apply / re-check offers for exactly what's being bought (buy-now
     // visitors never opened the cart drawer, where this otherwise runs)
     useCartStore.getState().syncAutoApplyCoupon();
+    // Leaving checkout without ordering: drop the buy-now selection so the
+    // bag and the next checkout use the real cart again. Deferred one tick and
+    // cancelled on remount, so React's dev double-mount doesn't wipe it.
+    if (leaveTimer) clearTimeout(leaveTimer);
+    return () => {
+      const placed = placedRef.current;
+      leaveTimer = setTimeout(() => {
+        leaveTimer = null;
+        if (!placed && useCartStore.getState().buyNowItems) {
+          useCartStore.getState().clearBuyNow();
+        }
+      }, 0);
+    };
   }, []);
 
   useEffect(() => {
@@ -298,6 +315,7 @@ export default function CheckoutPage() {
     if (stage !== "success" || !result) return;
 
     setShowSuccessOverlay(true);
+    placedRef.current = true;
 
     const {
       buyNowItems: purchasedBuyNow,

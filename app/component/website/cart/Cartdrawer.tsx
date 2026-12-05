@@ -610,6 +610,11 @@ function DrawerSummary({
           <ShiprocketCheckoutButton
             // label="PROCEED TO BUY NOW"
             label="PROCEED to checkout"
+            onClick={() => {
+              // whole bag, never a leftover buy-now item
+              useCartStore.getState().clearBuyNow();
+              return true;
+            }}
             className="w-full py-3.5 text-xs tracking-[0.2em] rounded-full shadow-md transition-all active:scale-[0.98]"
             style={{ background: "#003720", color: "#FCC151" }}
           />
@@ -643,8 +648,11 @@ export function CartDrawer() {
 
   // Fresh offer state each time the drawer opens; close the sheet with it
   useEffect(() => {
-    if (isDrawerOpen) useCartStore.getState().syncAutoApplyCoupon();
-    else setOffersOpen(false);
+    if (isDrawerOpen) {
+      // a buy-now left over from an abandoned checkout must not hijack the bag
+      if (useCartStore.getState().buyNowItems) useCartStore.getState().clearBuyNow();
+      useCartStore.getState().syncAutoApplyCoupon();
+    } else setOffersOpen(false);
   }, [isDrawerOpen]);
 
   // Lock background scroll while drawer is open

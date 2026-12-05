@@ -510,6 +510,7 @@ function OrderSummary() {
   const handleCheckout = async () => {
     if (activeItems.length === 0) return;
     setCheckoutErr("");
+    useCartStore.getState().clearBuyNow(); // whole cart, not a leftover buy-now
     // Keep the customer's details (session only) so they aren't retyped
     router.push("/checkout");
     // router.push("/checkout-magic");

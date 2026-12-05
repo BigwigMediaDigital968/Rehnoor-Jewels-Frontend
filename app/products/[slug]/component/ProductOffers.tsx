@@ -13,6 +13,9 @@ import { fmtPrice } from "@/app/store/cartStore";
 
 type Row = {
   key: string;
+  /** Buy X Get Y: pieces needed for one free set */
+  setQty?: number;
+  setLabel?: string;
   title: string;
   tag: string;
   description: string;
@@ -31,10 +34,15 @@ const STYLE: Record<CartOffer["discountType"], { icon: typeof Gift; rowBg: strin
 };
 
 function describe(o: CartOffer): string {
+  if (o.discountType === "buy_x_get_y") {
+    const total = o.buyQuantity + o.getQuantity;
+    const reward =
+      o.getDiscountPercent >= 100 ? "free" : `${o.getDiscountPercent}% off`;
+    return `Add ${total} to your order — the lowest-priced ${o.getQuantity > 1 ? `${o.getQuantity} are` : "one is"} ${reward}. Applies automatically.`;
+  }
   if (o.description) return o.description;
   const bits: string[] = [];
   if (o.minOrderAmount > 0) bits.push(`On orders above ${fmtPrice(o.minOrderAmount)}`);
-  if (o.discountType === "buy_x_get_y") bits.push("Lowest-priced item is free");
   if (o.newCustomersOnly) bits.push("first order only");
   return bits.join(" · ") || "Applies at checkout";
 }
@@ -49,7 +57,17 @@ function tagFor(o: CartOffer): string {
   return "Limited time";
 }
 
-export default function ProductOffers({ productId }: { productId: string }) {
+export default function ProductOffers({
+  productId,
+  qty,
+  onSelectQty,
+}: {
+  productId: string;
+  /** current quantity on the page (to show "selected" on Buy X Get Y) */
+  qty?: number;
+  /** set the page's quantity (Buy X Get Y quick action) */
+  onSelectQty?: (n: number) => void;
+}) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -64,6 +82,12 @@ export default function ProductOffers({ productId }: { productId: string }) {
         description: describe(o),
         code: o.isAutoApply ? null : o.code,
         autoLabel: o.isAutoApply ? "Auto-applied in bag" : undefined,
+        ...(o.discountType === "buy_x_get_y" && onSelectQty
+          ? {
+              setQty: o.buyQuantity + o.getQuantity,
+              setLabel: `Make it ${o.buyQuantity + o.getQuantity} · ${o.getQuantity} free`,
+            }
+          : {}),
         ...STYLE[o.discountType],
       }));
       if (prepaidDiscount > 0) {
@@ -169,7 +193,26 @@ export default function ProductOffers({ productId }: { productId: string }) {
               </div>
 
               <div className="pl-9 sm:pl-0 shrink-0">
-                {r.code ? (
+                {r.setQty && onSelectQty ? (
+                  (qty ?? 1) >= r.setQty ? (
+                    <div
+                      className="w-full sm:w-auto sm:min-w-[124px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-[11px] font-semibold"
+                      style={{ border: `1px solid ${r.accent}`, color: r.accent }}
+                    >
+                      <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+                      Free piece unlocked
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onSelectQty(r.setQty!)}
+                      className="w-full sm:w-auto sm:min-w-[124px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-transform duration-150 ease-out active:scale-[0.97]"
+                      style={{ background: r.accent, color: "#fff" }}
+                    >
+                      {r.setLabel}
+                    </button>
+                  )
+                ) : r.code ? (
                   <button
                     type="button"
                     onClick={() => copy(r.code!)}

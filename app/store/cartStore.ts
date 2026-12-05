@@ -128,6 +128,8 @@ interface CartState {
     opts?: { fromCart?: boolean },
   ) => void;
   clearBuyNow: () => void;
+  /** Change the buy-now item's quantity (e.g. "add 1 more, get 1 free") */
+  setBuyNowQty: (qty: number) => void;
   applyCoupon: (
     c: Omit<CouponState, "validatedAt" | "autoApplied">,
     autoApplied?: boolean,
@@ -241,6 +243,13 @@ export const useCartStore = create<CartState>()(
           buyNowItems: [{ ...incoming, id }],
           buyNowFromCart: !!opts?.fromCart,
         }); // preserve incoming.qty, don't force 1
+        scheduleAutoApplySync();
+      },
+
+      setBuyNowQty: (qty) => {
+        const cur = get().buyNowItems;
+        if (!cur?.length) return;
+        set({ buyNowItems: [{ ...cur[0], qty: Math.max(1, qty) }] });
         scheduleAutoApplySync();
       },
 

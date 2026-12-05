@@ -1506,16 +1506,22 @@ export default function ProductDetailHero({
                       onClick={() => setQty((prev) => Math.max(1, prev - 1))}
                       className="text-gray-500 hover:text-black font-medium transition-colors px-1"
                       type="button"
+                      aria-label="Decrease quantity"
                     >
                       <Minus size={12} />
                     </button>
-                    <span className="font-cinzel text-xs font-bold text-[var(--rj-charcoal)]">
+                    <span
+                      className="font-cinzel text-xs font-bold text-[var(--rj-charcoal)]"
+                      aria-live="polite"
+                      aria-label={`Quantity ${qty}`}
+                    >
                       {qty}
                     </span>
                     <button
                       onClick={() => setQty((prev) => prev + 1)}
                       className="text-gray-500 hover:text-black font-medium transition-colors px-1"
                       type="button"
+                      aria-label="Increase quantity"
                     >
                       <Plus size={12} />
                     </button>
@@ -1568,7 +1574,11 @@ export default function ProductDetailHero({
               <PincodeChecker weightKg={0.2} />
 
               {/* Live offers this product qualifies for (admin-managed coupons) */}
-              <ProductOffers productId={String(product.id || (product as any)._id)} />
+              <ProductOffers
+                productId={String(product.id || (product as any)._id)}
+                qty={qty}
+                onSelectQty={(n) => setQty((q) => Math.max(q, n))}
+              />
 
               {/* Mobile Sticky CTA Bar */}
               {showStickyCTA && (
