@@ -661,6 +661,17 @@ export function CartDrawer() {
   const offers = useCartOffers(isDrawerOpen);
   const [offersOpen, setOffersOpen] = useState(false);
 
+  // Backdrop stays mounted for its 250ms fade-out, then is removed for sure
+  const [backdropMounted, setBackdropMounted] = useState(false);
+  useEffect(() => {
+    if (isDrawerOpen) {
+      setBackdropMounted(true);
+      return;
+    }
+    const t = setTimeout(() => setBackdropMounted(false), 260);
+    return () => clearTimeout(t);
+  }, [isDrawerOpen]);
+
   // Fresh offer state each time the drawer opens; close the sheet with it
   useEffect(() => {
     if (isDrawerOpen) {
@@ -718,20 +729,25 @@ export function CartDrawer() {
   const handleNavigate = () => closeDrawer();
 
   return (
+    <>
+    {/* Backdrop: React state decides when it's removed (not framer's exit
+        callback, which could leave an invisible full-screen layer behind). */}
+    {backdropMounted && (
+      <div
+        onClick={closeDrawer}
+        data-drawer-layer
+        aria-hidden="true"
+        className="rj-cart-backdrop fixed inset-0 z-[110] backdrop-blur-[2px]"
+        style={{
+          background: "rgba(0, 20, 12, 0.45)",
+          touchAction: "none",
+          opacity: isDrawerOpen ? 1 : 0,
+          pointerEvents: isDrawerOpen ? "auto" : "none",
+          transition: "opacity 250ms cubic-bezier(0.23, 1, 0.32, 1)",
+        }}
+      />
+    )}
     <AnimatePresence>
-      {isDrawerOpen && (
-        <motion.div
-          key="cart-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
-          onClick={closeDrawer}
-          data-drawer-layer
-          className="fixed inset-0 z-[110] backdrop-blur-[2px]"
-          style={{ background: "rgba(0, 20, 12, 0.45)", touchAction: "none" }}
-        />
-      )}
       {isDrawerOpen && (
         <motion.div
           key="cart-panel"
@@ -872,5 +888,6 @@ export function CartDrawer() {
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   );
 }

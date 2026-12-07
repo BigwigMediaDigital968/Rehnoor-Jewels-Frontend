@@ -1,6 +1,6 @@
 // component/website/checkout/shared/Tooltip.tsx
 "use client";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 
 interface Props {
@@ -18,17 +18,30 @@ export default function Tooltip({
   const [coords, setCoords] = useState({ top: 0, left: 0 });
   const ref = useRef<HTMLSpanElement>(null);
 
+  // The tip is position: fixed (viewport coords, so no scrollY). If the page
+  // scrolls while it is showing, hide it instead of leaving it behind.
+  useEffect(() => {
+    if (!show) return;
+    const hide = () => setShow(false);
+    window.addEventListener("scroll", hide, true);
+    window.addEventListener("resize", hide);
+    return () => {
+      window.removeEventListener("scroll", hide, true);
+      window.removeEventListener("resize", hide);
+    };
+  }, [show]);
+
   const handleEnter = () => {
     if (!ref.current) return;
     const r = ref.current.getBoundingClientRect();
     const offsets = {
-      top: { top: r.top - 36 + window.scrollY, left: r.left + r.width / 2 },
+      top: { top: r.top - 36, left: r.left + r.width / 2 },
       bottom: {
-        top: r.bottom + 8 + window.scrollY,
+        top: r.bottom + 8,
         left: r.left + r.width / 2,
       },
-      left: { top: r.top + r.height / 2 + window.scrollY, left: r.left - 8 },
-      right: { top: r.top + r.height / 2 + window.scrollY, left: r.right + 8 },
+      left: { top: r.top + r.height / 2, left: r.left - 8 },
+      right: { top: r.top + r.height / 2, left: r.right + 8 },
     };
     setCoords(offsets[position]);
     setShow(true);

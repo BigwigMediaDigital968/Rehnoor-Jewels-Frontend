@@ -317,6 +317,11 @@ export const useCartStore = create<CartState>()(
             items,
           );
 
+          // The customer may have typed a code (cart or checkout) while this
+          // request was in flight: their choice wins, never overwrite it.
+          const latest = get().coupon;
+          if (latest.code && !latest.autoApplied) return;
+
           if (result.applied) {
             state.applyCoupon({
               code: result.code ?? null,

@@ -10,6 +10,8 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Tag, ChevronRight, X, Check, Lock, Loader2, Sparkles, Percent, Truck, Gift } from "lucide-react";
 import toast from "react-hot-toast";
+import { createPortal } from "react-dom";
+import { useCheckoutStore } from "@/app/store/checkoutStore";
 import { useCartStore, fmtPrice } from "@/app/store/cartStore";
 import {
   fetchAvailableOffers,
@@ -146,7 +148,14 @@ function useApplyCode() {
     async (raw: string): Promise<string | null> => {
       const code = raw.trim().toUpperCase();
       if (!code) return "Enter a coupon code.";
-      const res = await validateCoupon(code, subtotal(), checkoutItems());
+      // On checkout the email is known: per-customer limits are checked now
+      const email = useCheckoutStore.getState().contact?.email?.trim().toLowerCase();
+      const res = await validateCoupon(
+        code,
+        subtotal(),
+        checkoutItems(),
+        email && /^\S+@\S+\.\S+$/.test(email) ? email : undefined,
+      );
       if (!res.success || !res.coupon) return res.message || "This code isn't valid.";
       applyCoupon({
         code: res.coupon.code,
@@ -465,12 +474,16 @@ export function OffersSheet({
   open,
   onClose,
   offers,
+  layer = "drawer",
 }: {
   open: boolean;
   onClose: () => void;
   offers: CartOffer[];
+  /** "drawer": slides up inside the cart drawer. "page": over the whole page (checkout). */
+  layer?: "drawer" | "page";
 }) {
   const reduce = useReducedMotion();
+  const onPage = layer === "page";
   const { coupon, subtotal, checkoutItems, removeCoupon } = useCartStore();
   const applyCode = useApplyCode();
   const sub = subtotal();
@@ -526,13 +539,13 @@ export function OffersSheet({
     return lb.progress - la.progress;
   });
 
-  return (
+  const sheet = (
     <AnimatePresence>
       {open && (
         <>
           <motion.div
             key="offers-scrim"
-            className="absolute inset-0 z-20"
+            className={onPage ? "fixed inset-0 z-[1000]" : "absolute inset-0 z-20"}
             style={{ background: "rgba(0,20,12,0.35)" }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: { duration: 0.2, ease: "easeOut" } }}
@@ -544,23 +557,35 @@ export function OffersSheet({
             role="dialog"
             aria-modal="true"
             aria-labelledby="offers-title"
-            className="absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-2xl overflow-hidden"
+            className={
+              onPage
+                ? // centred modal: inset-0 + m-auto + fixed width/fit height
+                  "fixed inset-0 m-auto z-[1001] flex flex-col h-fit w-[min(440px,calc(100%-2rem))] rounded-2xl overflow-hidden"
+                : "absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-2xl overflow-hidden"
+            }
             style={{
-              maxHeight: "82%",
+              maxHeight: onPage ? "min(82vh, 640px)" : "82%",
               background: "var(--rj-ivory)",
-              boxShadow: "0 -12px 40px rgba(0,0,0,0.18)",
+              boxShadow: onPage ? "0 24px 60px rgba(0,0,0,0.25)" : "0 -12px 40px rgba(0,0,0,0.18)",
             }}
-            initial={reduce ? { opacity: 0 } : { transform: "translateY(100%)" }}
-            animate={
-              reduce
-                ? { opacity: 1, transition: { duration: 0.2 } }
-                : { transform: "translateY(0%)", transition: { duration: 0.32, ease: EASE_DRAWER } }
-            }
-            exit={
-              reduce
-                ? { opacity: 0, transition: { duration: 0.15 } }
-                : { transform: "translateY(100%)", transition: { duration: 0.22, ease: [0.23, 1, 0.32, 1] } }
-            }
+            {...(onPage
+              ? {
+                  // modal: fade + slight scale from centre
+                  initial: reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 },
+                  animate: { opacity: 1, scale: 1, transition: { duration: 0.2, ease: "easeOut" } },
+                  exit: reduce
+                    ? { opacity: 0, transition: { duration: 0.15 } }
+                    : { opacity: 0, scale: 0.97, transition: { duration: 0.15, ease: "easeOut" } },
+                }
+              : {
+                  initial: reduce ? { opacity: 0 } : { transform: "translateY(100%)" },
+                  animate: reduce
+                    ? { opacity: 1, transition: { duration: 0.2 } }
+                    : { transform: "translateY(0%)", transition: { duration: 0.32, ease: EASE_DRAWER } },
+                  exit: reduce
+                    ? { opacity: 0, transition: { duration: 0.15 } }
+                    : { transform: "translateY(100%)", transition: { duration: 0.22, ease: [0.23, 1, 0.32, 1] } },
+                })}
           >
             {/* Header */}
             <div
@@ -570,7 +595,7 @@ export function OffersSheet({
               <div className="w-8" aria-hidden="true" />
               <div className="text-center">
                 <div
-                  className="mx-auto mb-2 h-1 w-9 rounded-full"
+                  className={onPage ? "hidden" : "mx-auto mb-2 h-1 w-9 rounded-full"}
                   style={{ background: "var(--rj-bone)" }}
                   aria-hidden="true"
                 />
@@ -738,4 +763,8 @@ export function OffersSheet({
       )}
     </AnimatePresence>
   );
+
+  // On a page, portal to <body> so no transformed/overflow ancestor clips it
+  if (onPage) return typeof document !== "undefined" ? createPortal(sheet, document.body) : null;
+  return sheet;
 }

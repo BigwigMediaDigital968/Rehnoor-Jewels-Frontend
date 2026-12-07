@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { Tag, X, Check, Lock, ChevronDown } from "lucide-react";
+import { Tag, X, Check, Lock, ChevronDown, ChevronRight } from "lucide-react";
 import { useState, useEffect } from "react";
 
 import Tooltip from "../../shared/Tooltip";
@@ -14,7 +14,12 @@ import {
   computeCheckoutTotals,
   FREE_SHIPPING_THRESHOLD,
 } from "@/app/lib/checkoutTotals";
-import { usePrepaidDiscount } from "../cart/CartOffers";
+import {
+  usePrepaidDiscount,
+  useCartOffers,
+  offerLock,
+  OffersSheet,
+} from "../cart/CartOffers";
 import { fetchAvailableOffers, type CartOffer } from "@/app/lib/api/orders";
 
 function fmt(n: number) {
@@ -50,6 +55,9 @@ export default function OrderSummaryPanel() {
   const [couponErr, setCouponErr] = useState("");
   const [couponLoad, setCouponLoad] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  // Same live offers as the cart drawer, viewable and applicable here too
+  const offers = useCartOffers(true);
+  const [offersOpen, setOffersOpen] = useState(false);
 
   // Buy-now of a single product: offer the Buy X Get Y "add more, get free"
   // step right here (they never saw the bag, where this nudge normally lives)
@@ -140,7 +148,15 @@ export default function OrderSummaryPanel() {
     setCouponErr("");
 
     try {
-      const res = await validateCoupon(code, sub, activeItems);
+      // With the email the customer already entered, per-customer limits
+      // ("already used", new-customers-only) are reported now, not at Pay.
+      const email = useCheckoutStore.getState().contact.email?.trim().toLowerCase();
+      const res = await validateCoupon(
+        code,
+        sub,
+        activeItems,
+        email && /^\S+@\S+\.\S+$/.test(email) ? email : undefined,
+      );
 
       if (!res.success || !res.coupon) {
         setCouponErr(res.message || "Invalid coupon code.");
@@ -358,6 +374,44 @@ export default function OrderSummaryPanel() {
             </div>
           )}
 
+          {/* Available offers → opens the same sheet as the cart drawer */}
+          {offers.length > 0 && (() => {
+            const count = activeItems.reduce((n, i) => n + i.qty, 0);
+            const unlocked = offers.filter((o) => !offerLock(o, sub, count).locked).length;
+            return (
+              <button
+                type="button"
+                onClick={() => setOffersOpen(true)}
+                aria-haspopup="dialog"
+                className="group w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-left cursor-pointer transition-transform duration-150 ease-out active:scale-[0.98]"
+                style={{
+                  background: "#FFFBEB",
+                  border: "1px dashed rgba(224,165,38,0.6)",
+                  fontFamily: "var(--font-body,'DM Sans'),sans-serif",
+                }}
+              >
+                <span
+                  className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center"
+                  style={{ background: "var(--rj-emerald)" }}
+                  aria-hidden="true"
+                >
+                  <Tag size={11} style={{ color: "var(--rj-gold)" }} />
+                </span>
+                <span className="flex-1 min-w-0 text-[12px] leading-tight truncate" style={{ color: "var(--rj-emerald)" }}>
+                  {isCouponApplied
+                    ? "View all offers"
+                    : unlocked > 0
+                      ? `${unlocked} offer${unlocked > 1 ? "s" : ""} available for your order`
+                      : `${offers.length} offer${offers.length > 1 ? "s" : ""} for you`}
+                </span>
+                <span className="flex items-center gap-0.5 text-[12px] font-semibold flex-shrink-0" style={{ color: "var(--rj-emerald)" }}>
+                  {isCouponApplied ? "Change" : "View"}
+                  <ChevronRight size={13} aria-hidden="true" className="transition-transform duration-150 ease-out [@media(hover:hover)]:group-hover:translate-x-0.5" />
+                </span>
+              </button>
+            );
+          })()}
+
           {/* Coupon Input */}
           {!isCouponApplied ? (
             <div>
@@ -543,6 +597,12 @@ export default function OrderSummaryPanel() {
           </div>
         </div>
       )}
+      <OffersSheet
+        open={offersOpen}
+        onClose={() => setOffersOpen(false)}
+        offers={offers}
+        layer="page"
+      />
     </aside>
   );
 }
