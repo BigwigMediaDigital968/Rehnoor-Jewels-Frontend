@@ -40,6 +40,24 @@ export const trackAddToCart = ({ id, price, currency = "INR" }: PixelEventProps)
 };
 
 /**
+ * Tracks when a user starts checkout (Shiprocket popup or native /checkout)
+ */
+export const trackInitiateCheckout = ({
+  id,
+  price,
+  numItems,
+  currency = "INR",
+}: PixelEventProps & { numItems: number }) => {
+  fbqTrack("InitiateCheckout", {
+    content_ids: Array.isArray(id) ? id : [id],
+    content_type: "product",
+    num_items: numItems,
+    value: price,
+    currency: currency,
+  });
+};
+
+/**
  * Tracks when a user successfully completes a purchase
  */
 export const trackPurchase = ({ id, price, currency = "INR" }: PixelEventProps) => {

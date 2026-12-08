@@ -22,7 +22,8 @@ import {
   PaymentSection,
   type SectionHandle,
 } from "../component/steps/CheckoutSteps";
-import { trackPurchase } from "../lib/metaPixel";
+import { trackInitiateCheckout, trackPurchase } from "../lib/metaPixel";
+import { isFastCheckout } from "../lib/checkoutMode";
 import { computeCheckoutTotals } from "../lib/checkoutTotals";
 import { usePrepaidDiscount } from "../component/website/cart/CartOffers";
 
@@ -301,6 +302,21 @@ export default function CheckoutPage() {
       }, 0);
     };
   }, []);
+
+  // Meta Pixel InitiateCheckout — native checkout mode only, once per visit
+  // to this page, as soon as we know there is something to check out.
+  const initiateTrackedRef = useRef(false);
+  useEffect(() => {
+    if (isFastCheckout || !mounted || initiateTrackedRef.current) return;
+    const items = checkoutItems();
+    if (items.length === 0) return;
+    initiateTrackedRef.current = true;
+    trackInitiateCheckout({
+      id: items.map((i) => i.productId),
+      price: useCartStore.getState().grandTotal(),
+      numItems: items.reduce((n, i) => n + i.qty, 0),
+    });
+  }, [mounted, checkoutItems]);
 
   useEffect(() => {
     if (mounted && checkoutItems().length === 0 && !result) {
