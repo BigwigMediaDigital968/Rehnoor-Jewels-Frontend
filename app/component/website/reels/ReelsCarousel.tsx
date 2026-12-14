@@ -22,6 +22,15 @@ import {
 import CollectionCard from "./CollectionCard";
 export type { Reel, ReelProduct };
 
+/** Pause every reel preview on the page, except `keep` */
+function pauseAllPreviews(keep?: HTMLVideoElement | null) {
+  document
+    .querySelectorAll<HTMLVideoElement>("[data-reel-card] video")
+    .forEach((v) => {
+      if (v !== keep && !v.paused) v.pause();
+    });
+}
+
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 // ─────────────────────────────────────────────────────────────────
@@ -47,10 +56,16 @@ export default function ReelsCarousel({ reels }: { reels: Reel[] }) {
     updateArrows();
     const el = trackRef.current;
     if (!el) return;
+    // Any scroll — the reel row or the page — stops playing previews
+    const onScroll = () => pauseAllPreviews();
     el.addEventListener("scroll", updateArrows, { passive: true });
+    el.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", updateArrows);
     return () => {
       el.removeEventListener("scroll", updateArrows);
+      el.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", updateArrows);
     };
   }, [updateArrows]);
@@ -144,7 +159,10 @@ function ReelCard({ reel, onOpen }: { reel: Reel; onOpen: () => void }) {
   const preview = (on: boolean) => {
     const v = videoRef.current;
     if (!v) return;
-    if (on) v.play().catch(() => {});
+    if (on) {
+      pauseAllPreviews(v); // only one preview at a time
+      v.play().catch(() => {});
+    }
     else v.pause();
   };
 

@@ -39,7 +39,6 @@ import { useCartStore, useWishlistStore } from "@/app/store/cartStore";
 import ZoomModal from "./ZoomModal";
 import ShiprocketCheckoutButton from "@/app/checkout-shiprocket/ShiprocketCheckoutButton";
 import PincodeChecker from "@/app/component/PincodeChecker";
-import WhatsAppOrderButton from "./WhatsAppOrderButton";
 import { trackViewContent } from "@/app/lib/metaPixel";
 import ProductOffers from "./ProductOffers";
 import BuyBoxTrust from "./BuyBoxTrust";
@@ -1604,13 +1603,6 @@ export default function ProductDetailHero({
                 text={product.ourPromise || product.shortDescription || ""}
               /> */}
 
-              <WhatsAppOrderButton
-                product={product}
-                selectedOptions={selections}
-                quantity={qty}
-                // activePrice={activeVariant?.product.price}
-                // activeSku={activeVariant?.sku || product.sku}
-              />
             </div>
           </div>
         </div>
