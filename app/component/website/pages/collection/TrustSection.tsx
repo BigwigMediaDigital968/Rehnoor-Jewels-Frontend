@@ -232,7 +232,7 @@ export default function TrustSection() {
           {[
             ["06+", "Years in Business"],
             ["100%", "Quality Assured"],
-            ["20K+", "Happy Customers"],
+            ["COD", "Available"],
             ["400+", "Unique Designs"],
           ].map(([v, l]) => (
             <div key={l} className="text-center">

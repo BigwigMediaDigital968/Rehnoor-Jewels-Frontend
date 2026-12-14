@@ -147,7 +147,7 @@ const HERO_STATS = [
   { value: "6+", label: "Earring Styles" },
   { value: "Anti-Tarnish", label: "Coating" },
   { value: "Skin-Safe", label: "Hypoallergenic" },
-  { value: "20K+", label: "Happy Customers" },
+  { value: "COD", label: "Available" },
 ];
 
 const TRENDING_NOW = [

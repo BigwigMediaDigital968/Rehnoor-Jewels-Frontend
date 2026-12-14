@@ -144,7 +144,7 @@ function Label({ children }: { children: React.ReactNode }) {
 // ─────────────────────────────────────────────────────────────────
 const STAT_BADGES = [
   { value: "5+", label: "Ring Styles" },
-  { value: "20K+", label: "Happy Customers" },
+  { value: "COD", label: "Available" },
   { value: "Free", label: "Size Adjustment" },
   { value: "1 Gram", label: "Gold Polish" },
 ];

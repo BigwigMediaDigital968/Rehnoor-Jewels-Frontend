@@ -180,7 +180,7 @@ export default function CollectionsHero() {
           {[
             ["400+", "Designs"],
             ["Precision Crafted", "Timeless Style"],
-            ["20K+", "Orders Delivered"],
+            ["COD", "Available"],
           ].map(([v, l]) => (
             <div key={l}>
               <p

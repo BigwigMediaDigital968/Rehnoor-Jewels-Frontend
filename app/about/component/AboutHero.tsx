@@ -318,10 +318,10 @@ export default function AboutHero() {
             style={{ borderTop: "1px solid rgba(255,255,255,0.1)" }}
           >
             {[
-              { value: "20K+", label: "Happy Customers" },
               { value: "400+", label: "Unique Designs" },
               { value: "6+", label: "Years of Authenticity" },
-              { value: "4.9★", label: "Avg. Rating" },
+              { value: "7-Day", label: "Returns" },
+              { value: "COD", label: "Available" },
             ].map((stat) => (
               <div key={stat.label} className="about-stat">
                 <p className="font-cinzel text-[var(--rj-gold)] text-2xl font-bold">
@@ -361,7 +361,7 @@ export default function AboutHero() {
           Rehnoor Jewels
         </p>
         <p className="text-white/50 text-xs mt-0.5">
-          Premium Designs · 20K+ customers
+          Premium Designs · COD Available
         </p>
         <a
           href="#story"

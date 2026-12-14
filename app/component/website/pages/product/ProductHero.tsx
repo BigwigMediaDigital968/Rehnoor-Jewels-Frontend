@@ -158,7 +158,7 @@ export default function ProductsHero() {
           {[
             { value: "400+", label: "Unique Designs" },
             { value: "100%", label: "Authentic Pieces" },
-            { value: "20K+", label: "Orders Delivered" },
+            { value: "COD", label: "Available" },
             // { value: "Free", label: "Care Support" },
           ].map((stat) => (
             <div key={stat.label} className="ph-stat">

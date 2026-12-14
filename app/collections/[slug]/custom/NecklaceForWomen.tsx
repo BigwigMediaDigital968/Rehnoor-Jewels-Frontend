@@ -145,7 +145,7 @@ const HERO_STATS = [
   { value: "5+", label: "Necklace Styles" },
   { value: "Anti-Tarnish", label: "Coating" },
   { value: "Skin-Safe", label: "Materials" },
-  { value: "20K+", label: "Happy Customers" },
+  { value: "COD", label: "Available" },
 ];
 
 const COLLECTION_STYLES: CollectionStyle[] = [

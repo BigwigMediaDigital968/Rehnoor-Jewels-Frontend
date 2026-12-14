@@ -95,13 +95,13 @@ export default function OurStory() {
                 className="font-cormorant text-3xl font-semibold"
                 style={{ color: "var(--rj-gold)" }}
               >
-                20K+
+                6+
               </p>
               <p
                 className="font-cinzel text-[8px] tracking-widest uppercase mt-1"
                 style={{ color: "rgba(255,255,255,0.6)" }}
               >
-                Customers who chose smart gold
+                Years crafting smart gold
               </p>
             </div>
 

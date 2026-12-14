@@ -82,7 +82,7 @@ export default function CustomJewelleryPage() {
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL || "https://www.rehnoorjewels.com";
 
-  // 1. Organization & AggregateRating Integrated Base Schema
+  // 1. Organization Base Schema
   const organizationSchema = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -93,13 +93,6 @@ export default function CustomJewelleryPage() {
     sameAs: [
       "https://instagram.com/rehnoorjewels", // Update your active social handles here
     ],
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: "4.9",
-      reviewCount: "148",
-      bestRating: "5",
-      worstRating: "1",
-    },
   };
 
   // 2. BreadcrumbList Structured Schema Map

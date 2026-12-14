@@ -7,7 +7,7 @@ import {
   Award,
   Truck,
   RefreshCw,
-  Star,
+  Banknote,
   CheckCircle2,
 } from "lucide-react";
 
@@ -57,9 +57,9 @@ export default function WhyTrustUs() {
       desc: "Not happy? No 20 questions. Just return within 07 days for a full refund or exchange.",
     },
     {
-      icon: Star,
-      title: "4.9★ Average Rating",
-      desc: "20,000+ customers. 4.9 stars average. We let the reviews do the talking.",
+      icon: Banknote,
+      title: "Cash on Delivery",
+      desc: "Pay when your order arrives. COD available across India, so you can order with complete peace of mind.",
     },
     {
       icon: CheckCircle2,
