@@ -88,6 +88,34 @@ export default function ReelViewer({
     if (videoRef.current) videoRef.current.muted = muted;
   }, [muted]);
 
+  // When the reel changes (or the viewer closes), hard-stop the previous
+  // video — some browsers keep playing audio from a removed <video>.
+  useEffect(() => {
+    const v = videoRef.current;
+    return () => {
+      // Skip if this video is still the live one (e.g. React dev re-runs)
+      if (!v || v === videoRef.current) return;
+      v.pause();
+      v.muted = true;
+      v.removeAttribute("src");
+      v.load();
+    };
+  }, [index]);
+
+  // Only one thing plays while the viewer is open: if any other video or
+  // audio on the page starts, pause it.
+  useEffect(() => {
+    document.querySelectorAll<HTMLMediaElement>("video, audio").forEach((m) => {
+      if (m !== videoRef.current) m.pause();
+    });
+    const onPlay = (e: Event) => {
+      const m = e.target;
+      if (m instanceof HTMLMediaElement && m !== videoRef.current) m.pause();
+    };
+    document.addEventListener("play", onPlay, true);
+    return () => document.removeEventListener("play", onPlay, true);
+  }, []);
+
   // Pause when the visitor switches tab, minimises, or leaves the window.
   // Stays paused on return — a tap on the video resumes.
   useEffect(() => {
