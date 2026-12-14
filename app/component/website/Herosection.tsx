@@ -171,19 +171,12 @@ export default function HeroSection() {
         style={{ opacity }}
         className="relative z-10 container-rj flex flex-col justify-center min-h-screen py-24"
       >
-        <div className="max-w-3xl">
-          <div className="hero-badge mb-6 flex items-center gap-3">
-            <div className="divider-gold" />
-            <h1 className="label-accent text-[var(--rj-gold)]">
-              One Gram Gold Plated Jewellery Online in India
-            </h1>
-          </div>
-
+        <div className="max-w-3xl flex flex-col">
           <motion.div
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9 }}
-            className="overflow-hidden mb-6"
+            className="overflow-hidden mb-4 md:mb-6"
           >
             {/* <p
               className="heading-xl text-white leading-[0.95]"
@@ -214,6 +207,14 @@ export default function HeroSection() {
               <span className="text-gold-shimmer">Reimagined</span>
             </p>
           </motion.div>
+
+          {/* Eyebrow: below the heading on mobile, above it from md up */}
+          <div className="hero-badge mb-6 flex items-center gap-3 md:-order-1">
+            <div className="divider-gold" />
+            <h1 className="label-accent text-[var(--rj-gold)]">
+              One Gram Gold Plated Jewellery Online in India
+            </h1>
+          </div>
 
           <p className="hero-sub text-white/70 text-lg md:text-xl leading-relaxed mb-10 max-w-xl font-light">
             Crafted in premium 1 Gram Gold Plated tones, every Rehnoor piece
