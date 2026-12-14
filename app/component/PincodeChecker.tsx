@@ -96,7 +96,7 @@ export default function PincodeChecker({
           Check Delivery Availability
         </label>
         <span className="text-[11px]" style={{ color: "var(--rj-ash)" }}>
-          Free insured shipping
+          Free shipping above ₹1,000
         </span>
       </div>
 

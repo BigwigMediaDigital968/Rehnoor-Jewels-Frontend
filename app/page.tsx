@@ -4,6 +4,7 @@ import BestsellersSection from "@/app/component/website/Bestsellerssection";
 import BrandStorySection from "@/app/component/website/Brandstorysection";
 import TestimonialsSection from "@/app/component/website/Testimonialssection";
 import InstagramSection from "@/app/component/website/Instagramsection";
+import ReelsSection from "@/app/component/website/reels/ReelsSection";
 import ProductGridCarousel from "./component/website/Productgridcarousel";
 import GoldPriceScroll from "./component/shared/GoldPriceScroll";
 import HomeBlogSection from "./component/website/Homeblogsection";
@@ -191,6 +192,7 @@ export default function HomePage() {
         <MenWomen />
         <Stats />
         <ProductGridCarousel />
+        <ReelsSection />
         <BrandStorySection />
         <TestimonialsSection />
         <WhyChoose />

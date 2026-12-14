@@ -106,7 +106,8 @@ function FeaturedCard({ post }: { post: BlogCard }) {
       transition={{ duration: 0.7, ease: [0.25, 0.1, 0.25, 1] }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="relative rounded-2xl overflow-hidden group aspect-square md:aspect-5/3 cursor-pointer"
+      // Desktop: same height as the stacked side cards
+      className="relative rounded-2xl overflow-hidden group aspect-square md:aspect-5/3 lg:aspect-auto lg:h-full lg:min-h-[480px] cursor-pointer"
       // style={{ aspectRatio: "5/3", cursor: "pointer" }}
     >
       <Link href={`/blogs/${post.slug}`} className="absolute inset-0 z-10" />
@@ -252,8 +253,6 @@ function FeaturedCard({ post }: { post: BlogCard }) {
 // ─────────────────────────────────────────────────────────────────
 
 function SideCard({ post, index }: { post: BlogCard; index: number }) {
-  const [hovered, setHovered] = useState(false);
-
   return (
     <motion.article
       initial={{ opacity: 0, x: 32 }}
@@ -263,103 +262,51 @@ function SideCard({ post, index }: { post: BlogCard; index: number }) {
         delay: 0.15 + index * 0.1,
         ease: [0.25, 0.1, 0.25, 1],
       }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className="relative overflow-hidden rounded-xl flex-1 group min-h-[140px]"
+      className="group relative flex flex-1 overflow-hidden rounded-xl bg-white ring-1 ring-(--rj-gold)/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_10px_30px_-12px_rgba(0,55,32,0.25)] hover:ring-(--rj-gold)/60"
     >
-      <Link href={`/blogs/${post.slug}`} className="absolute inset-0 z-30" />
-
-      {/* Background Image */}
-      <Image
-        src={post.coverImage || FALLBACK}
-        alt={post.coverImageAlt || post.title}
-        fill
-        priority={false}
-        className="object-cover"
-        style={{
-          transform: hovered ? "scale(1.08)" : "scale(1)",
-          transition: "transform 0.7s ease",
-        }}
+      <Link
+        href={`/blogs/${post.slug}`}
+        aria-label={post.title}
+        className="absolute inset-0 z-10"
       />
 
-      {/* Dark Overlay */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: hovered
-            ? "linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0.2))"
-            : "linear-gradient(to top, rgba(0,0,0,0.88), rgba(0,0,0,0.4))",
-          transition: "all 0.3s ease",
-        }}
-      />
+      {/* Thumbnail */}
+      <div className="relative w-[36%] shrink-0 overflow-hidden bg-(--rj-emerald-dark)">
+        <Image
+          src={post.coverImage || FALLBACK}
+          alt={post.coverImageAlt || post.title}
+          fill
+          sizes="(min-width: 1024px) 180px, 36vw"
+          className="object-cover transition-transform duration-700 group-hover:scale-105"
+        />
+      </div>
 
-      {/* Gold Glow */}
-      <div
-        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-        style={{
-          background:
-            "radial-gradient(circle at top right, rgba(252,193,81,0.15), transparent 50%)",
-        }}
-      />
-
-      {/* Content */}
-      <div className="relative z-20 h-full flex flex-col justify-between p-4">
-        <div>
+      {/* Text */}
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-4">
+        <div className="min-w-0">
           {post.category && (
-            <span
-              className="font-cinzel text-[9px] font-bold tracking-[0.25em] uppercase"
-              style={{
-                color: "var(--rj-gold,#FCC151)",
-              }}
-            >
+            <span className="block truncate font-cinzel text-[9px] font-bold uppercase tracking-[0.22em] text-[#b8860b]">
               {post.category}
             </span>
           )}
-
-          <h2
-            className="font-cormorant mt-2 leading-tight line-clamp-2"
-            style={{
-              fontSize: "clamp(1rem,1.4vw,1.2rem)",
-              color: "#fff",
-            }}
-          >
+          <h3 className="mt-1.5 line-clamp-2 font-cormorant text-[1.15rem] font-semibold leading-snug text-(--rj-charcoal) transition-colors group-hover:text-(--rj-emerald)">
             {post.title}
-          </h2>
-          <p
-            className="text-sm leading-relaxed line-clamp-2"
-            style={{
-              color: "rgba(255,255,255,0.6)",
-              fontFamily: "var(--font-body,'DM Sans'),sans-serif",
-              maxWidth: "48ch",
-              opacity: hovered ? 1 : 0.75,
-              transition: "opacity 0.3s",
-            }}
-          >
-            {post.excerpt}
-          </p>
+          </h3>
         </div>
 
-        <div className="flex items-center justify-between mt-4">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-[10px] tracking-wider text-(--rj-ash)">
             {post.readingTimeMinutes && (
-              <span
-                className="flex items-center gap-1 text-[9px] tracking-widest"
-                style={{ color: "rgba(255,255,255,0.75)" }}
-              >
-                <Clock size={10} />
-                {post.readingTimeMinutes}m
+              <span className="flex items-center gap-1">
+                <Clock size={11} />
+                {post.readingTimeMinutes} min read
               </span>
             )}
-
             {post.views > 0 && (
               <>
-                <span style={{ color: "rgba(255,255,255,0.4)" }}>•</span>
-
-                <span
-                  className="flex items-center gap-1 text-[9px] tracking-widest"
-                  style={{ color: "rgba(255,255,255,0.75)" }}
-                >
-                  <Eye size={10} />
+                <span className="opacity-40">•</span>
+                <span className="flex items-center gap-1">
+                  <Eye size={11} />
                   {post.views > 999
                     ? `${(post.views / 1000).toFixed(1)}k`
                     : post.views}
@@ -368,32 +315,11 @@ function SideCard({ post, index }: { post: BlogCard; index: number }) {
             )}
           </div>
 
-          <div
-            className="w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300"
-            style={{
-              background: hovered
-                ? "var(--rj-gold,#FCC151)"
-                : "rgba(255,255,255,0.15)",
-            }}
-          >
-            <ArrowUpRight
-              size={14}
-              style={{
-                color: hovered ? "var(--rj-emerald,#003720)" : "#fff",
-              }}
-            />
-          </div>
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-(--rj-emerald)/[0.06] text-(--rj-emerald) transition-colors duration-300 group-hover:bg-(--rj-gold)">
+            <ArrowUpRight size={13} />
+          </span>
         </div>
       </div>
-
-      {/* Left Gold Accent */}
-      <div
-        className="absolute left-0 top-0 w-[2px] transition-all duration-500 z-20"
-        style={{
-          height: hovered ? "100%" : "0%",
-          background: "var(--rj-gold,#FCC151)",
-        }}
-      />
     </motion.article>
   );
 }
@@ -539,13 +465,13 @@ export default function HomeBlogSection() {
         )}
 
         {!loading && !error && blogs.length > 0 && (
-          <div className="grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-4 lg:gap-5">
             {/* Large featured */}
             {featured && <FeaturedCard post={featured} />}
 
             {/* Stacked side cards */}
             {rest.length > 0 && (
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-4 lg:min-h-[480px]">
                 {rest.map((post, i) => (
                   <SideCard key={post._id} post={post} index={i} />
                 ))}

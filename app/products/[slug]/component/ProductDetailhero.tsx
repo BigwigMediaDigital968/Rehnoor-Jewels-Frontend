@@ -25,6 +25,7 @@ import {
   Tag,
   Copy,
   Eye,
+  Flame,
   Gift,
   Sparkles,
   Banknote,
@@ -41,6 +42,7 @@ import PincodeChecker from "@/app/component/PincodeChecker";
 import WhatsAppOrderButton from "./WhatsAppOrderButton";
 import { trackViewContent } from "@/app/lib/metaPixel";
 import ProductOffers from "./ProductOffers";
+import BuyBoxTrust from "./BuyBoxTrust";
 import { fetchProductReviews } from "@/app/lib/api/reviews";
 
 // ─────────────────────────────────────────────────────────────────
@@ -78,16 +80,6 @@ interface ExtendedProduct extends Product {
   variants?: Variant[];
   options?: VariantOption[];
 }
-
-// ─────────────────────────────────────────────────────────────────
-// TRUST BADGES
-// ─────────────────────────────────────────────────────────────────
-const TRUST = [
-  { icon: <Shield size={14} />, label: "Anti-Tarnish & Water Proof" },
-  { icon: <Banknote size={14} />, label: "COD Available" },
-  { icon: <RefreshCw size={14} />, label: "07-Day Returns" },
-  { icon: <Truck size={14} />, label: "Free Shipping" },
-];
 
 // ─────────────────────────────────────────────────────────────────
 // PROPS
@@ -1341,80 +1333,46 @@ export default function ProductDetailHero({
               )}
 
               {/* ── Urgency Countdown & Social Proof Block ── */}
-              <div className="mb-6 space-y-3.5">
-                {/* Sale Countdown */}
-                <div>
-                  <p
-                    className="font-cinzel text-[11px] font-bold tracking-widest uppercase mb-2.5"
-                    style={{ color: "#a07800" }}
-                  >
-                    Hurry! Sale Ends In
+              <div className="mb-6 space-y-3">
+                {/* Sale countdown — label and timer on one line */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <p className="font-cinzel text-[11px] font-bold uppercase tracking-widest text-[#b8860b]">
+                    Hurry! Sale Ends In:
                   </p>
-
-                  <div className="grid grid-cols-4 gap-2.5 max-w-[320px]">
+                  <div className="flex items-center gap-1.5">
                     {[
-                      { label: "Days", value: timeLeft?.days ?? "01" },
-                      { label: "Hours", value: timeLeft?.hours ?? "11" },
-                      { label: "Min", value: timeLeft?.min ?? "59" },
-                      { label: "Sec", value: timeLeft?.sec ?? "59" },
-                    ].map((unit) => (
-                      <div
-                        key={unit.label}
-                        className="flex flex-col items-center justify-center py-2.5 px-2 rounded-xl"
-                        style={{
-                          background: "rgba(252, 193, 81, 0.12)",
-                          border: "1px solid rgba(252, 193, 81, 0.35)",
-                        }}
-                      >
-                        <span
-                          className="font-cinzel text-lg sm:text-xl font-bold leading-none mb-1 tabular-nums"
-                          style={{ color: "#a07800" }}
-                        >
-                          {unit.value}
+                      { u: "d", v: timeLeft?.days ?? "01" },
+                      { u: "h", v: timeLeft?.hours ?? "11" },
+                      { u: "m", v: timeLeft?.min ?? "59" },
+                      { u: "s", v: timeLeft?.sec ?? "59" },
+                    ].map((t, i) => (
+                      <span key={t.u} className="flex items-center gap-1.5">
+                        {i > 0 && (
+                          <span className="text-sm font-bold text-[#b8860b]">:</span>
+                        )}
+                        <span className="rounded-md border border-(--rj-gold-dark)/70 bg-white px-2 py-1.5 font-cinzel text-sm font-bold leading-none tabular-nums text-[#8a5d00] shadow-[0_1px_4px_rgba(245,166,35,0.25)]">
+                          {t.v}
+                          {t.u}
                         </span>
-                        <span
-                          className="text-[11px] font-medium"
-                          style={{ color: "var(--rj-ash)" }}
-                        >
-                          {unit.label}
-                        </span>
-                      </div>
+                      </span>
                     ))}
                   </div>
                 </div>
 
-                {/* Live Viewers + 3-Day Sold Counter */}
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                  {/* Green Pill matching your reference */}
-                  <div
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full"
-                    style={{
-                      background: "rgba(16, 185, 129, 0.1)",
-                      border: "1px solid rgba(16, 185, 129, 0.35)",
-                    }}
-                  >
-                    <Eye size={13} className="text-emerald-600 shrink-0" />
-                    <span className="font-cinzel text-xs font-bold text-emerald-700">
+                {/* Live viewers + recent sales */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400 bg-emerald-50 px-3 py-1 shadow-sm">
+                    <Eye size={13} className="shrink-0 text-emerald-600" />
+                    <span className="text-xs font-bold text-emerald-700">
                       {activeViewers}
                     </span>
-                  </div>
-                  <span
-                    className="text-xs"
-                    style={{ color: "var(--rj-charcoal)" }}
-                  >
-                    People are viewing this right now
                   </span>
-
-                  <span className="text-gray-300 hidden sm:inline">•</span>
-
-                  {/* 3-Day Sold Pill */}
-                  <span
-                    className="font-cinzel text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-full"
-                    style={{
-                      background: "rgba(0, 55, 32, 0.07)",
-                      color: "var(--rj-emerald)",
-                    }}
-                  >
+                  <span className="text-xs text-(--rj-charcoal)">
+                    people are viewing this right now
+                  </span>
+                  <span className="hidden text-gray-300 sm:inline">•</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-(--rj-gold-dark)/60 bg-[#fff4e0] px-3 py-1 text-xs font-semibold text-[#9a5b00] shadow-sm">
+                    <Flame size={13} className="shrink-0 fill-(--rj-gold-dark)/30 text-(--rj-gold-dark)" />
                     {recentSalesCount} sold in last 3 days
                   </span>
                 </div>
@@ -1572,6 +1530,9 @@ export default function ProductDetailHero({
                 />
               </div>
 
+              {/* Trust promises — right under the buy buttons */}
+              <BuyBoxTrust />
+
               <PincodeChecker weightKg={0.2} />
 
               {/* Live offers this product qualifies for (admin-managed coupons) */}
@@ -1642,33 +1603,6 @@ export default function ProductDetailHero({
               {/* <ShortDescriptionBlock
                 text={product.ourPromise || product.shortDescription || ""}
               /> */}
-
-              <div
-                className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6"
-                style={{ borderTop: "1px solid var(--rj-bone)" }}
-              >
-                {TRUST.map((t) => (
-                  <div
-                    key={t.label}
-                    className="flex flex-col items-center gap-1.5 text-center"
-                  >
-                    <div
-                      className="w-10 h-10 rounded-full flex items-center justify-center border border-[var(--rj-emerald)]"
-                      style={{ background: "rgba(0,55,32,0.06)" }}
-                    >
-                      <span style={{ color: "var(--rj-emerald)" }}>
-                        {t.icon}
-                      </span>
-                    </div>
-                    <span
-                      className="font-cinzel text-[9px] tracking-wider"
-                      style={{ color: "var(--rj-ash)" }}
-                    >
-                      {t.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
 
               <WhatsAppOrderButton
                 product={product}
