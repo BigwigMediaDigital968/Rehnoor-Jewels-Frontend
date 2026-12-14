@@ -95,9 +95,14 @@ export default function ReelsCarousel({ reels }: { reels: Reel[] }) {
             id="reels-heading"
             className="font-cinzel text-3xl md:text-5xl text-(--rj-charcoal) tracking-wide"
           >
-            Watch &amp; Shop
+            Styled by You, Seen on Reels
           </h2>
           <div className="mx-auto mt-4 h-px w-16 bg-(--rj-gold)" />
+          <p className="mx-auto mt-5 max-w-2xl text-sm md:text-base text-(--rj-charcoal)/75 leading-relaxed">
+            See how our latest gold plated jewellery looks in real life, from
+            casual daily wear to party and festive outfits. Fashion gold
+            jewellery for every mood.
+          </p>
         </div>
 
         {/* Track */}

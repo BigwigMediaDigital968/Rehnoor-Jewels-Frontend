@@ -175,7 +175,7 @@ export default function HeroSection() {
           <div className="hero-badge mb-6 flex items-center gap-3">
             <div className="divider-gold" />
             <h1 className="label-accent text-[var(--rj-gold)]">
-              India's Premier Gold Plated Jewellery
+              One Gram Gold Plated Jewellery Online in India
             </h1>
           </div>
 

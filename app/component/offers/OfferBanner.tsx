@@ -306,9 +306,9 @@ export default function ChristmasSaleBanner() {
             Christmas Sale
           </p>
 
-          <h2 className="mt-1 font-cinzel text-2xl sm:text-4xl md:text-[42px] font-bold tracking-[0.08em] text-[#fffdf7] leading-none">
+          <p className="mt-1 font-cinzel text-2xl sm:text-4xl md:text-[42px] font-bold tracking-[0.08em] text-[#fffdf7] leading-none">
             CHRISTMAS SALE
-          </h2>
+          </p>
 
           <p className="mt-1.5 font-serif italic text-lg sm:text-2xl text-amber-300 leading-tight">
             Celebrate with Festive Savings

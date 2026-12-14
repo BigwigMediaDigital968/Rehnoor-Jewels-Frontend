@@ -110,12 +110,10 @@ export default function TestimonialsSection() {
       <div className="w-full max-w-7xl mx-auto px-4 md:px-8 flex flex-col h-full justify-between">
         {/* Header Layout Block */}
         <div className="text-center pt-2">
-          <p className="text-[11px] font-bold tracking-[0.2em] uppercase text-emerald-800 mb-2 font-cinzel">
-            ✦ Customer Love ✦
-          </p>
           <h2 className="text-3xl md:text-5xl font-cinzel text-neutral-800 font-medium tracking-wide">
-            Trusted by Jewelry Lovers Across India
+            Loved by Customers Across India
           </h2>
+          <div className="mx-auto mt-4 h-px w-16 bg-(--rj-gold)" />
         </div>
 
         {/* Carousel Grid Track viewport container */}
