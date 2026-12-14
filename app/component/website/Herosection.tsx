@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { gsap } from "gsap";
 import Link from "next/link";
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import { ArrowRight, Play } from "lucide-react";
 
 const PARTICLES = Array.from({ length: 6 }, (_, i) => ({
@@ -44,10 +43,32 @@ function GoldParticles() {
   );
 }
 
+function HeroPicture() {
+  const common = {
+    alt: "Rehnoor Jewels — gold jewellery",
+    fill: true,
+    priority: true,
+    sizes: "100vw",
+  };
+  const {
+    props: { srcSet: desktopSrcSet },
+  } = getImageProps({ ...common, src: "/rehnoor-hero-image.webp" });
+  const {
+    props: { srcSet: mobileSrcSet, ...rest },
+  } = getImageProps({ ...common, src: "/rehnoor-hero-image-2.webp" });
+
+  return (
+    <picture>
+      <source media="(min-width: 768px)" srcSet={desktopSrcSet} sizes="100vw" />
+      <source media="(max-width: 767px)" srcSet={mobileSrcSet} sizes="100vw" />
+      {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+      <img {...rest} className="object-cover object-center" />
+    </picture>
+  );
+}
+
 export default function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const headingRef = useRef<HTMLDivElement>(null);
-  const bgWrapperRef = useRef<HTMLDivElement>(null);
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -58,55 +79,6 @@ export default function HeroSection() {
   const opacity = useTransform(scrollYProgress, [0, 0.9], [1, 0]);
   // const scale = useTransform(scrollYProgress, [0, 1], [1, 1.08]);
 
-  useEffect(() => {
-    if (!headingRef.current || !bgWrapperRef.current || !sectionRef.current)
-      return;
-    gsap.set(".hero-badge", { opacity: 0, scale: 0 });
-    gsap.set(".hero-word", { opacity: 0, y: 80 });
-    gsap.set(".hero-sub", { opacity: 0, y: 30 });
-    gsap.set(".hero-cta", { opacity: 0, y: 20 });
-    gsap.set(bgWrapperRef.current, { clipPath: "inset(100% 0 0 0)" });
-
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
-
-      tl.to(bgWrapperRef.current, {
-        clipPath: "inset(0% 0 0 0)",
-        duration: 1.4,
-        ease: "power4.inOut",
-      })
-        .to(
-          ".hero-badge",
-          { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(1.7)" },
-          "-=0.8",
-        )
-        .to(
-          ".hero-word",
-          { opacity: 1, y: 0, duration: 1.2, stagger: 0.05 },
-          "-=0.9",
-        )
-        .to(
-          ".hero-sub",
-          { opacity: 1, y: 0, duration: 1, ease: "power3.out" },
-          "-=0.7",
-        )
-        .to(
-          ".hero-cta",
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.8,
-            stagger: 0.15,
-            ease: "power3.out",
-          },
-          "-=0.5",
-        );
-    }, sectionRef);
-
-    return () => {
-      ctx.revert();
-    };
-  }, []);
 
   return (
     <section
@@ -134,26 +106,10 @@ export default function HeroSection() {
           />
         </div> */}
 
-        <div ref={bgWrapperRef} className="absolute inset-0">
-          {/* Desktop Image */}
-          <Image
-            src="/rehnoor-hero-image.webp"
-            alt="Rehnoor Jewels — gold jewellery"
-            fill
-            priority
-            sizes="100vw"
-            className="hidden md:block object-cover object-center"
-          />
-
-          {/* Mobile Image */}
-          <Image
-            src="/rehnoor-hero-image-2.webp"
-            alt="Rehnoor Jewels — gold jewellery"
-            fill
-            priority
-            sizes="100vw"
-            className="block md:hidden object-cover object-center"
-          />
+        <div className="absolute inset-0">
+          {/* One <picture> for both breakpoints, so a phone downloads only
+              the mobile image (two priority <Image>s preloaded both). */}
+          <HeroPicture />
 
           <div
             className="absolute inset-0"
@@ -173,8 +129,8 @@ export default function HeroSection() {
       >
         <div className="max-w-3xl flex flex-col">
           <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ y: 40 }}
+            animate={{ y: 0 }}
             transition={{ duration: 0.9 }}
             className="overflow-hidden mb-4 md:mb-6"
           >
