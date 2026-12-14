@@ -166,7 +166,7 @@ export default function HeroSection() {
 
           {/* Eyebrow: below the heading on mobile, above it from md up */}
           <div className="hero-badge mb-6 flex items-center gap-3 md:-order-1">
-            <div className="divider-gold" />
+            <div className="divider-gold hidden md:block" />
             <h1 className="label-accent text-[var(--rj-gold)]">
               One Gram Gold Plated Jewellery Online in India
             </h1>
