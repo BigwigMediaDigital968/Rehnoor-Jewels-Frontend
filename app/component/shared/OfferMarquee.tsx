@@ -4,11 +4,12 @@ import React from "react";
 import { Sparkles, Percent, Gift } from "lucide-react";
 
 const OFFERS = [
-  {
-    text: "💍 Buy 1 Get 1 Free on Women's Rings & Earrings 💍",
-    code: null,
-    icon: Gift,
-  },
+  // B1G1 offer disabled
+  // {
+  //   text: "💍 Buy 1 Get 1 Free on Women's Rings & Earrings 💍",
+  //   code: null,
+  //   icon: Gift,
+  // },
   {
     text: "🎅 Christmas Sale: Use SANTA10 on orders above ₹1,000 & SANTA20 on orders above ₹2,000",
     code: null,

@@ -352,9 +352,10 @@ export default function CollectionHero({
 
               // 2. Define the offers list dynamically based on collection
               const offers = [
-                ...(isEarringOrRing
-                  ? [{ v: "B1G1 FREE", l: "Buy 1 Get 1 Free" }]
-                  : []),
+                // B1G1 offer disabled
+                // ...(isEarringOrRing
+                //   ? [{ v: "B1G1 FREE", l: "Buy 1 Get 1 Free" }]
+                //   : []),
                 { v: "₹100 OFF", l: "Code: Prepaid100 (Prepaid Orders)" },
                 {
                   v: `${meta.products?.length || meta.productCount || 0}`,
