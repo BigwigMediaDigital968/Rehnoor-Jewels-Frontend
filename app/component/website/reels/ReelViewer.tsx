@@ -88,6 +88,21 @@ export default function ReelViewer({
     if (videoRef.current) videoRef.current.muted = muted;
   }, [muted]);
 
+  // Pause when the visitor switches tab, minimises, or leaves the window.
+  // Stays paused on return — a tap on the video resumes.
+  useEffect(() => {
+    const pause = () => setPaused(true);
+    const onVisibility = () => {
+      if (document.hidden) pause();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", pause);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", pause);
+    };
+  }, []);
+
   // Portal target, scroll lock, keyboard, focus
   useEffect(() => {
     setMounted(true);
@@ -468,7 +483,7 @@ function IconButton({
         e.stopPropagation();
         onClick();
       }}
-      className="grid h-10 w-10 place-items-center rounded-full bg-black/35 text-white backdrop-blur-sm transition-colors hover:bg-black/55 focus-visible:outline-2 focus-visible:outline-(--rj-gold)"
+      className="cursor-pointer grid h-10 w-10 place-items-center rounded-full bg-black/35 text-white backdrop-blur-sm transition-colors hover:bg-black/55 focus-visible:outline-2 focus-visible:outline-(--rj-gold)"
     >
       {children}
     </button>
@@ -495,7 +510,7 @@ function NavButton({
         e.stopPropagation();
         onClick();
       }}
-      className="grid h-11 w-11 place-items-center rounded-full bg-(--rj-ivory) text-(--rj-emerald) shadow-lg transition-all hover:bg-(--rj-gold) disabled:pointer-events-none disabled:opacity-30"
+      className="cursor-pointer grid h-11 w-11 place-items-center rounded-full bg-(--rj-ivory) text-(--rj-emerald) shadow-lg transition-all hover:bg-(--rj-gold) disabled:pointer-events-none disabled:opacity-30"
     >
       {children}
     </button>

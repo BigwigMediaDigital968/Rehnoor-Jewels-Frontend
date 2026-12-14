@@ -148,6 +148,20 @@ function ReelCard({ reel, onOpen }: { reel: Reel; onOpen: () => void }) {
     else v.pause();
   };
 
+  // Stop the preview when the tab is hidden or the window loses focus
+  useEffect(() => {
+    const stop = () => videoRef.current?.pause();
+    const onVisibility = () => {
+      if (document.hidden) stop();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", stop);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", stop);
+    };
+  }, []);
+
   return (
     <article
       data-reel-card
@@ -297,7 +311,7 @@ function ProductStrip({
               type="button"
               onClick={() => setIndex(i)}
               aria-label={`Show ${prod.name}`}
-              className={`h-1.5 rounded-full transition-all ${
+              className={`cursor-pointer h-1.5 rounded-full transition-all ${
                 i === index ? "w-4 bg-white" : "w-1.5 bg-white/50"
               }`}
             />
@@ -325,7 +339,7 @@ function ArrowButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid h-11 w-11 place-items-center rounded-full border border-(--rj-emerald) text-(--rj-emerald) transition-colors hover:bg-(--rj-emerald) hover:text-(--rj-gold) disabled:pointer-events-none disabled:opacity-30"
+      className="cursor-pointer grid h-11 w-11 place-items-center rounded-full border border-(--rj-emerald) text-(--rj-emerald) transition-colors hover:bg-(--rj-emerald) hover:text-(--rj-gold) disabled:pointer-events-none disabled:opacity-30"
     >
       {children}
     </button>
