@@ -260,8 +260,8 @@ export default function HeroSection() {
           <div className="hero-sub grid grid-cols-3 gap-6 pt-8 border-t border-white/10 max-w-md">
             {[
               { value: "100%", label: "Authentic Pieces" },
-              { value: "500+", label: "Designs" },
-              { value: "20K+", label: "Happy Customers" },
+              { value: "400+", label: "Designs" },
+              { value: "₹100 OFF", label: "On Prepaid Orders" },
             ].map((stat) => (
               <div key={stat.label}>
                 <p className="font-cinzel text-[var(--rj-gold)] text-2xl font-bold">

@@ -354,8 +354,7 @@ export default function CollectionHero({
               const offers = [
                 ...(isEarringOrRing
                   ? [{ v: "B1G1 FREE", l: "Buy 1 Get 1 Free" }]
-                  : [{ v: "10% OFF", l: "Code: BLACKFRIDAY10 (Min ₹1000)" }]),
-                { v: "20% OFF", l: "Code: BLACKFRIDAY20 (Min ₹2000)" },
+                  : []),
                 { v: "₹100 OFF", l: "Code: Prepaid100 (Prepaid Orders)" },
                 {
                   v: `${meta.products?.length || meta.productCount || 0}`,

@@ -27,6 +27,7 @@ import {
   Eye,
   Gift,
   Sparkles,
+  Banknote,
 } from "lucide-react";
 import type {
   Product,
@@ -83,7 +84,7 @@ interface ExtendedProduct extends Product {
 // ─────────────────────────────────────────────────────────────────
 const TRUST = [
   { icon: <Shield size={14} />, label: "Anti-Tarnish & Water Proof" },
-  { icon: <Heart size={14} />, label: "20K+ Satisfied Customers" },
+  { icon: <Banknote size={14} />, label: "COD Available" },
   { icon: <RefreshCw size={14} />, label: "07-Day Returns" },
   { icon: <Truck size={14} />, label: "Free Shipping" },
 ];

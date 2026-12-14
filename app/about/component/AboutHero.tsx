@@ -319,7 +319,7 @@ export default function AboutHero() {
           >
             {[
               { value: "20K+", label: "Happy Customers" },
-              { value: "500+", label: "Unique Designs" },
+              { value: "400+", label: "Unique Designs" },
               { value: "6+", label: "Years of Authenticity" },
               { value: "4.9★", label: "Avg. Rating" },
             ].map((stat) => (

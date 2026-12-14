@@ -193,13 +193,17 @@ export default async function CollectionDetailPage({
 
   const [res, allRes] = await Promise.all([
     fetchCollectionBySlug(slug),
-    fetchPublicCollections({ limit: 20 }),
+    // Secondary data (related collections) — never let it crash the page
+    fetchPublicCollections({ limit: 20 }).catch((err) => {
+      console.error("[CollectionDetailPage] fetchPublicCollections:", err);
+      return null;
+    }),
   ]);
 
   if (!res.success || !res.data) return notFound();
 
   const meta = toMeta(res.data);
-  const allCollections = allRes.success ? allRes.data : [];
+  const allCollections = allRes?.success ? allRes.data : [];
 
   // col.products arrives as populated objects at runtime — cast away the
   // incorrect string[] type that the generated type gives us

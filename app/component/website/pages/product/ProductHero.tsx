@@ -118,7 +118,7 @@ export default function ProductsHero() {
           className="ph-sub text-white/65 font-light leading-relaxed mb-8 max-w-lg"
           style={{ fontSize: "clamp(0.95rem, 1.8vw, 1.2rem)" }}
         >
-          500+ handcrafted pieces. Every chain, kada, ring, bracelet, and
+          400+ handcrafted pieces. Every chain, kada, ring, bracelet, and
           pendant reflects expert craftsmanship, timeless design, and a lifetime
           of quality.
         </p>
@@ -156,7 +156,7 @@ export default function ProductsHero() {
           style={{ borderColor: "rgba(255,255,255,0.1)" }}
         >
           {[
-            { value: "500+", label: "Unique Designs" },
+            { value: "400+", label: "Unique Designs" },
             { value: "100%", label: "Authentic Pieces" },
             { value: "20K+", label: "Orders Delivered" },
             // { value: "Free", label: "Care Support" },

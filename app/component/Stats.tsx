@@ -5,16 +5,16 @@ export default function Stats() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6 py-12 px-14 border-y border-[var(--rj-bone)] bg-[#ffefd2]">
         {[
           {
-            value: "4.9✦",
-            label: "Customer Rating",
-            sub: "Loved by our buyers",
+            value: "COD",
+            label: "Cash on Delivery",
+            sub: "Pay when it arrives",
           },
           {
-            value: "98%",
-            label: "Satisfaction Rate",
-            sub: "Quality you can trust",
+            value: "7-Day",
+            label: "Returns",
+            sub: "On damaged pieces",
           },
-          { value: "20K+", label: "Happy Customers", sub: "Across India" },
+          { value: "24–48 hr", label: "Dispatch", sub: "Shipped Pan-India" },
           { value: "6+", label: "Years Of", sub: "Authenticity" },
         ].map((item) => (
           <div key={item.label} className="text-center">

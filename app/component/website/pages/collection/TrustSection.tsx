@@ -34,7 +34,7 @@ const trustPoints = [
     icon: "✧",
     title: "Exclusive Designs",
     desc: "Modern, stylish, and made to stand out our designs are created for everyday confidence.",
-    stat: "500+",
+    stat: "400+",
     statLabel: "Unique Styles",
   },
   {
@@ -233,7 +233,7 @@ export default function TrustSection() {
             ["06+", "Years in Business"],
             ["100%", "Quality Assured"],
             ["20K+", "Happy Customers"],
-            ["500+", "Unique Designs"],
+            ["400+", "Unique Designs"],
           ].map(([v, l]) => (
             <div key={l} className="text-center">
               <p

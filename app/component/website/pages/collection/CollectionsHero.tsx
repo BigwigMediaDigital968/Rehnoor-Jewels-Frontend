@@ -178,7 +178,7 @@ export default function CollectionsHero() {
         {/* Stat strip */}
         <div className="hero-col-sub flex flex-wrap gap-8 mt-14 pt-8 border-t border-white/10">
           {[
-            ["500+", "Designs"],
+            ["400+", "Designs"],
             ["Precision Crafted", "Timeless Style"],
             ["20K+", "Orders Delivered"],
           ].map(([v, l]) => (

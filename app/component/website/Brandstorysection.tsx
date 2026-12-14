@@ -165,8 +165,8 @@ export default function BrandStorySection() {
             <div className="stats-row grid grid-cols-3 gap-3 mt-12 pt-8 border-t border-white/10">
               {[
                 {
-                  value: "20K+",
-                  label: "Orders Delivered",
+                  value: "COD",
+                  label: "Cash on Delivery",
                   caption: "Across India",
                 },
                 {
@@ -175,7 +175,7 @@ export default function BrandStorySection() {
                   caption: "Smooth Finish",
                 },
                 {
-                  value: "500+",
+                  value: "400+",
                   label: "Unique Designs",
                   caption: "Curated collections",
                 },

@@ -38,7 +38,7 @@ export default function WhyTrustUs() {
   const trusts = [
     {
       icon: Shield,
-      title: "500+ Exclusive Designs",
+      title: "400+ Exclusive Designs",
       desc: "Thoughtfully designed collections that stand apart and reflect individuality.",
     },
     {
@@ -59,7 +59,7 @@ export default function WhyTrustUs() {
     {
       icon: Star,
       title: "4.9★ Average Rating",
-      desc: "50,000+ customers. 4.9 stars average. We let the reviews do the talking.",
+      desc: "20,000+ customers. 4.9 stars average. We let the reviews do the talking.",
     },
     {
       icon: CheckCircle2,
